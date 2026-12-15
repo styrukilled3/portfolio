@@ -201,7 +201,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
       }
       vx[n]=(vx[n]-ox[n]*k)*damp;vy[n]=(vy[n]-oy[n]*k)*damp;ox[n]+=vx[n];oy[n]+=vy[n];
       var disp=Math.abs(ox[n])+Math.abs(oy[n]);
-      var vis,tw=((frame*.012+rnd[n]*7)%1);   // nhấp nháy chậm theo pha riêng từng chấm
+      var vis,tw=rnd[n];   // cố định, không nhấp nháy
       if(edge[n])vis=tw<(disp>3?.5:.1);                   // rìa chữ: lấm tấm nhấp nháy
       else if(cov[n]<.7)vis=tw<cov[n]+.2;                 // viền chữ: thưa dần
       else vis=disp>10?hs[n]>.12:true;                        // lõi chữ: đặc, vỡ thì rụng bớt
