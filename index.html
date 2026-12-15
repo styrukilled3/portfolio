@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>STYRU — Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400&family=Pinyon+Script&display=swap" rel="stylesheet">
 <style>
 :root{--red:#a01c08;--cream:#f6e4cc;--mono:Consolas,"SF Mono",Menlo,monospace;--cond:Bahnschrift,"Arial Narrow",Impact,sans-serif;--pad:clamp(20px,3.1vw,60px)}
 *{box-sizing:border-box}
@@ -86,7 +88,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
 <header id="hero">
   <video src="slide-16x9-v4.mp4" poster="slide-16x9-v4-poster.png" autoplay muted loop playsinline></video>
   <div class="tl m"><div>(01)<b>Graphic · Motion · Brand</b></div><div>(02)<b>Based in Vietnam</b></div></div>
-  <div class="copy"><h1>Design without a net.</h1><canvas id="hd" aria-hidden="true"></canvas></div>
+  <div class="copy"><h1>STYRU</h1><canvas id="hd" aria-hidden="true"></canvas></div>
   <p class="sub">Mình làm đồ hoạ, motion và nhận diện thương hiệu. Làm đậm, làm thẳng, không làm cho an toàn.</p>
   <div class="foot m"><div>Selected work<b>04 projects</b></div><div>Years in design<b>05+</b></div><div>Scroll<b>↓</b></div></div>
 </header>
@@ -151,25 +153,24 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
 
 /* Headline = dot field. Chữ làm bằng ô vuông như video; chuột lướt/chạm thì chấm vỡ ra rồi loang về chỗ cũ. */
 (function(){
-  var cv=document.getElementById('hd'),cx=cv.getContext('2d'),LINES=['DESIGN','WITHOUT','A NET.'];
+  var cv=document.getElementById('hd'),cx=cv.getContext('2d'),SEG=[['S','s'],['ty','n'],['r','s'],['u','n']];
   var CREAM='#f6e4cc',reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
   var hs,W,H,P,gw,gh,dpr,N,hx,hy,ox,oy,vx,vy,cov,edge,rnd,on=true,frame=0,mx=-1e4,my=-1e4,pmx=-1e4,pmy=-1e4,burst=0;
-  var FONT='Bahnschrift,"Arial Narrow",Impact,sans-serif';
-  function setFont(c,fs){c.font='700 '+fs+'px '+FONT;if('letterSpacing' in c)c.letterSpacing=(-.03*fs)+'px'}
+  var FS=200;
+  function segFont(c,fs,t){c.font=t==='s'?(fs*1.08)+'px "Pinyon Script","Monotype Corsiva","Segoe Script",cursive':'400 '+fs+'px Jost,"Segoe UI",Tahoma,sans-serif'}
+  function segW(c,fs){var w=0;SEG.forEach(function(g){segFont(c,fs,g[1]);w+=c.measureText(g[0]).width+(g[1]==='s'?fs*.14:0)});return w}
+  function drawSeg(c,fs,y){var x=fs*.02;SEG.forEach(function(g){segFont(c,fs,g[1]);c.fillText(g[0],x,y);x+=c.measureText(g[0]).width+(g[1]==='s'?fs*.14:0)})}
   function build(){
     dpr=Math.min(2,devicePixelRatio||1);
     W=cv.parentNode.clientWidth;
-    var fs=Math.min(206,Math.max(64,innerWidth*.107)),m=document.createElement('canvas').getContext('2d');
-    setFont(m,fs);
-    var widest=Math.max.apply(null,LINES.map(function(t){return m.measureText(t).width}));
-    if(widest>W)fs*=W/widest*.98;
-    var lh=fs*.82,capH=fs*.7;
-    H=Math.ceil(capH+lh*2+fs*.06);
+    var m=document.createElement('canvas').getContext('2d'),fs=100;
+    fs=Math.min(400,fs*W/segW(m,fs)*.96);FS=fs;
+    H=Math.ceil(fs*1.45);
     cv.style.height=H+'px';cv.width=W*dpr;cv.height=H*dpr;
-    P=Math.max(3,fs/44);gw=Math.ceil(W/P);gh=Math.ceil(H/P);
+    P=Math.max(2.4,fs/115);gw=Math.ceil(W/P);gh=Math.ceil(H/P);
     var o=document.createElement('canvas');o.width=gw;o.height=gh;var oc=o.getContext('2d');
-    oc.scale(1/P,1/P);setFont(oc,fs);oc.fillStyle='#fff';oc.textBaseline='alphabetic';
-    LINES.forEach(function(t,i){oc.fillText(t,0,capH+i*lh)});
+    oc.scale(1/P,1/P);oc.fillStyle='#fff';oc.textBaseline='alphabetic';
+    drawSeg(oc,fs,fs*1.0);
     var a=oc.getImageData(0,0,gw,gh).data,c=new Float32Array(gw*gh),i,j;
     for(i=0;i<gw*gh;i++)c[i]=a[i*4+3]/255;
     var list=[];
@@ -188,7 +189,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
   function step(){
     if(!on){requestAnimationFrame(step);return}
     frame++;
-    var R=Math.max(90,P*26),R2=R*R,k=.028,damp=.9,mvx=mx-pmx,mvy=my-pmy,sp=Math.min(30,Math.hypot(mvx,mvy));pmx=mx;pmy=my;
+    var R=Math.max(100,FS*.32),R2=R*R,k=.028,damp=.9,mvx=mx-pmx,mvy=my-pmy,sp=Math.min(30,Math.hypot(mvx,mvy));pmx=mx;pmy=my;
     cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);cx.fillStyle=CREAM;
     var bR=burst>0?R*1.9:R,bR2=bR*bR;
     for(var n=0;n<N;n++){
@@ -220,7 +221,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
   document.addEventListener('pointerleave',function(){mx=my=-1e4});
   new IntersectionObserver(function(e){on=e[0].isIntersecting}).observe(document.getElementById('hero'));
   var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(build,150)});
-  (document.fonts&&document.fonts.load?document.fonts.load('700 100px Bahnschrift'):Promise.resolve()).then(function(){build();step()},function(){build();step()});
+  (document.fonts&&document.fonts.load?Promise.all([document.fonts.load('100px "Pinyon Script"'),document.fonts.load('400 100px Jost')]):Promise.resolve()).then(function(){build();step()},function(){build();step()});
 })();
 </script>
 </body>
