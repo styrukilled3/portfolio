@@ -207,7 +207,9 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
       else vis=disp>10?hs[n]>.12:true;                        // lõi chữ: đặc, vỡ thì rụng bớt
       if(!vis)continue;
       var s=P*(edge[n]?.5:.82)*(1-Math.min(.45,disp/60));
-      cx.fillRect(hx[n]+ox[n]-s/2,hy[n]+oy[n]-s/2,s,s);
+      var amp=edge[n]?4.5:(cov[n]<.7?1.2:0),fxx=0,fyy=0;                 // lơ lửng: trôi rất chậm, biên độ nhỏ
+      if(amp&&!reduce){fxx=Math.sin(frame*.011+rnd[n]*6.283)*amp;fyy=Math.cos(frame*.008+hs[n]*6.283)*amp-(edge[n]?Math.sin(frame*.005+rnd[n]*9)*2:0)}
+      cx.fillRect(hx[n]+ox[n]+fxx-s/2,hy[n]+oy[n]+fyy-s/2,s,s);
     }
     if(burst>0)burst--;
     requestAnimationFrame(step);
