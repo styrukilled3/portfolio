@@ -153,13 +153,13 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
 
 /* Headline = dot field. Chữ làm bằng ô vuông như video; chuột lướt/chạm thì chấm vỡ ra rồi loang về chỗ cũ. */
 (function(){
-  var cv=document.getElementById('hd'),cx=cv.getContext('2d'),SEG=[['S','s'],['ty','n'],['R','s'],['u','n']];
+  var cv=document.getElementById('hd'),cx=cv.getContext('2d'),SEG=[['S','s'],['tyRu','n']];
   var CREAM='#f6e4cc',reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
   var hs,W,H,P,gw,gh,dpr,N,hx,hy,ox,oy,vx,vy,cov,edge,rnd,on=true,frame=0,mx=-1e4,my=-1e4,pmx=-1e4,pmy=-1e4,burst=0;
   var FS=200;
-  function segFont(c,fs,t){c.font=t==='s'?(fs*1.08)+'px "Pinyon Script","Monotype Corsiva","Segoe Script",cursive':'400 '+fs+'px Jost,"Segoe UI",Tahoma,sans-serif'}
-  function segW(c,fs){var w=0;SEG.forEach(function(g){segFont(c,fs,g[1]);w+=c.measureText(g[0]).width+(g[1]==='s'?fs*.14:0)});return w}
-  function drawSeg(c,fs,y){var x=fs*.02;SEG.forEach(function(g){segFont(c,fs,g[1]);c.fillText(g[0],x,y);x+=c.measureText(g[0]).width+(g[1]==='s'?fs*.14:0)})}
+  function segFont(c,fs,t){c.font=t==='s'?(fs*1.3)+'px "Pinyon Script","Monotype Corsiva","Segoe Script",cursive':'400 '+fs+'px Jost,"Segoe UI",Tahoma,sans-serif'}
+  function segW(c,fs){var w=0;SEG.forEach(function(g){segFont(c,fs,g[1]);w+=c.measureText(g[0]).width+(g[1]==='s'?fs*.03:0)});return w}
+  function drawSeg(c,fs,y){var x=fs*.02;SEG.forEach(function(g){segFont(c,fs,g[1]);c.fillText(g[0],x,y);x+=c.measureText(g[0]).width+(g[1]==='s'?fs*.03:0)})}
   function build(){
     dpr=Math.min(2,devicePixelRatio||1);
     W=cv.parentNode.clientWidth;
