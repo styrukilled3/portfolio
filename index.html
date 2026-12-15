@@ -52,9 +52,15 @@ section{padding:calc(var(--pad)*2.4) var(--pad)}
 .row .m:first-child{align-self:start}
 
 /* about */
-#about p.t{font-family:var(--cond);font-variation-settings:'wdth' 75,'wght' 700;font-weight:700;text-transform:uppercase;font-size:clamp(34px,5.6vw,112px);line-height:.95;letter-spacing:-.02em;margin:0;max-width:92vw}
-#about p.t .w{opacity:.22;transition:opacity .25s}
-#about p.t .w.on{opacity:1}
+p.t{font-family:var(--cond);font-variation-settings:'wdth' 75,'wght' 700;font-weight:700;text-transform:uppercase;font-size:clamp(34px,5.6vw,112px);line-height:.95;letter-spacing:-.02em;margin:0;max-width:92vw}
+p.t .w{opacity:.22;transition:opacity .25s}
+p.t .w.on{opacity:1}
+#statement{min-height:80vh;display:flex;flex-direction:column;justify-content:center}
+#statement p.t{font-size:clamp(40px,8.2vw,170px);line-height:.9;max-width:96vw}
+.step{display:grid;grid-template-columns:8vw 1fr 30vw;gap:2vw;align-items:start;border-top:1px solid rgba(246,228,204,.55);padding:2.2vw 0}
+.step:last-child{border-bottom:1px solid rgba(246,228,204,.55)}
+.step h3{font-size:clamp(44px,7vw,140px)}
+.step p{margin:.4em 0 0;font-size:clamp(12px,1vw,19px);line-height:1.6;max-width:34ch}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:2vw;margin-top:6vw;border-top:1px solid rgba(246,228,204,.55);padding-top:18px}
 .stats .n{font-family:var(--cond);font-variation-settings:'wdth' 75,'wght' 700;font-weight:700;font-size:clamp(48px,7vw,130px);line-height:.9;display:block;margin-bottom:8px}
 
@@ -68,6 +74,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
 .rv.on{opacity:1;transform:none}
 
 @media(max-width:800px){
+ .step{grid-template-columns:10vw 1fr}.step p{grid-column:2}
  #hero video{object-position:20% center;opacity:.55}
  #hero .copy,#hero .sub,#hero .foot,#hero .tl{left:var(--pad)}
  #hero .sub{max-width:80vw;bottom:calc(var(--pad)*3.4)}
@@ -82,7 +89,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
 <div id="bar"></div>
 <nav class="m">
   <div>STYRU<b>Portfolio / 2026</b></div>
-  <div class="links"><a href="#work">Work</a><a href="#about">About</a><a href="#contact">Contact</a></div>
+  <div class="links"><a href="#work">Work</a><a href="#process">Process</a><a href="#about">About</a><a href="#contact">Contact</a></div>
 </nav>
 
 <header id="hero">
@@ -95,16 +102,29 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
 
 <div class="marq m"><div id="mq"></div></div>
 
+<section id="statement">
+  <div class="head m"><div>(01)<b>Statement</b></div></div>
+  <p class="t" id="st">Design is not decoration. It is a decision, made loud enough to be remembered.</p>
+</section>
+
 <section id="work">
-  <div class="head m"><div>(01)<b>Selected work</b></div><div style="text-align:right">2021 — 2026<b>04 projects</b></div></div>
+  <div class="head m"><div>(02)<b>Selected work</b></div><div style="text-align:right">2021 — 2026<b>04 projects</b></div></div>
   <a class="row rv" href="#"><div class="m">01</div><h3 class="big">Project One</h3><div class="m">Brand identity<b>Logo · System</b></div><div class="m">2026</div></a>
   <a class="row rv" href="#"><div class="m">02</div><h3 class="big">Project Two</h3><div class="m">Motion<b>After Effects</b></div><div class="m">2025</div></a>
   <a class="row rv" href="#"><div class="m">03</div><h3 class="big">Project Three</h3><div class="m">Poster series<b>Print</b></div><div class="m">2025</div></a>
   <a class="row rv" href="#"><div class="m">04</div><h3 class="big">Project Four</h3><div class="m">Web<b>Design · Code</b></div><div class="m">2024</div></a>
 </section>
 
+<section id="process">
+  <div class="head m"><div>(03)<b>Process</b></div><div style="text-align:right">Four steps<b>no shortcuts</b></div></div>
+  <div class="step rv"><div class="m">01</div><h3 class="big">Listen</h3><p>Hiểu bài toán, người xem và thứ cần được nhớ trước khi vẽ nét đầu tiên.</p></div>
+  <div class="step rv"><div class="m">02</div><h3 class="big">Sketch</h3><p>Phác thật nhiều hướng, bỏ hướng an toàn, giữ hướng làm mình hơi sợ.</p></div>
+  <div class="step rv"><div class="m">03</div><h3 class="big">Build</h3><p>Dựng thiết kế, motion và hệ thống hoàn chỉnh. Từng chi tiết có lý do.</p></div>
+  <div class="step rv"><div class="m">04</div><h3 class="big">Refine</h3><p>Gọt, thử, chỉnh cho đến khi không còn gì thừa. Rồi bàn giao.</p></div>
+</section>
+
 <section id="about">
-  <div class="head m"><div>(02)<b>About</b></div></div>
+  <div class="head m"><div>(04)<b>About</b></div></div>
   <p class="t" id="at">Mình là STYRU. Làm thiết kế đồ hoạ và motion, thích những thứ đậm, thẳng và có chủ đích. Không làm cho đẹp an toàn, làm cho người ta nhớ.</p>
   <div class="stats m rv">
     <div><span class="n">04</span>Projects<b>Selected</b></div>
@@ -115,7 +135,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
 </section>
 
 <section id="contact">
-  <div class="head m"><div>(03)<b>Contact</b></div><div style="text-align:right">Available<b>for projects</b></div></div>
+  <div class="head m"><div>(05)<b>Contact</b></div><div style="text-align:right">Available<b>for projects</b></div></div>
   <a class="mail big rv" href="mailto:styrukilled3@gmail.com">Say hello →</a>
   <footer class="m"><div>STYRU<b>© 2026</b></div><div style="text-align:right">Back to top<b><a href="#hero">↑</a></b></div></footer>
 </section>
@@ -127,8 +147,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
   var mq=$('#mq'),t='Graphic design ✦ Motion ✦ Brand identity ✦ Web ✦ ';
   mq.innerHTML=Array(10).fill('<span>'+t+'</span>').join('');
   // about words
-  var at=$('#at');at.innerHTML=at.textContent.split(' ').map(function(w){return '<span class="w">'+w+'</span>'}).join(' ');
-  var words=[].slice.call(at.querySelectorAll('.w'));
+  var rvs=['#st','#at'].map(function(sel){var el=$(sel);el.innerHTML=el.textContent.split(' ').map(function(w){return '<span class="w">'+w+'</span>'}).join(' ');return {el:el,words:[].slice.call(el.querySelectorAll('.w'))}});
   // reveal
   var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}})},{threshold:.15});
   [].forEach.call(document.querySelectorAll('.rv'),function(n,i){n.style.transitionDelay=(i%4)*60+'ms';io.observe(n)});
@@ -143,9 +162,9 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
       hv.style.opacity=1-p*.7;
     }
     mqEl.style.transform='translateX('+(-(y*.35)%(mqEl.scrollWidth/10))+'px)';
-    var r=at.getBoundingClientRect(),prog=(vh*.85-r.top)/(r.height+vh*.35);
-    var n=Math.round(Math.max(0,Math.min(1,prog))*words.length);
-    words.forEach(function(w,i){w.classList.toggle('on',i<n)});
+    rvs.forEach(function(o){var r=o.el.getBoundingClientRect(),prog=(vh*.85-r.top)/(r.height+vh*.35);
+      var n=Math.round(Math.max(0,Math.min(1,prog))*o.words.length);
+      o.words.forEach(function(w,i){w.classList.toggle('on',i<n)})});
   }
   addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(frame)}},{passive:true});
   addEventListener('resize',frame);frame();
