@@ -26,8 +26,8 @@ nav .links a{opacity:.65;transition:opacity .2s}nav .links a:hover{opacity:1}
 #hero{position:relative;height:100vh;min-height:560px;overflow:hidden}
 #hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:left center;will-change:transform,opacity}
 #hero .copy{position:absolute;left:50%;right:var(--pad);top:50%;transform:translateY(-52%)}
-#hero h1{font-size:clamp(64px,10.7vw,206px)}
-#hero h1 span{display:block;will-change:transform}
+#hero h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#hd{display:block;width:100%;height:0;touch-action:pan-y}
 #hero .sub{position:absolute;left:50%;bottom:calc(var(--pad)*2.4);max-width:30vw;font-size:clamp(12px,1vw,19px);line-height:1.55}
 #hero .foot{position:absolute;left:50%;right:var(--pad);bottom:var(--pad);border-top:1px solid rgba(246,228,204,.55);padding-top:14px;display:flex;justify-content:space-between}
 #hero .tl{position:absolute;left:50%;right:var(--pad);top:calc(var(--pad)*1.9);display:flex;justify-content:space-between}
@@ -86,7 +86,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
 <header id="hero">
   <video src="slide-16x9-v4.mp4" poster="slide-16x9-v4-poster.png" autoplay muted loop playsinline></video>
   <div class="tl m"><div>(01)<b>Graphic · Motion · Brand</b></div><div>(02)<b>Based in Vietnam</b></div></div>
-  <div class="copy"><h1 class="big"><span>Design</span><span>without</span><span>a net.</span></h1></div>
+  <div class="copy"><h1>Design without a net.</h1><canvas id="hd" aria-hidden="true"></canvas></div>
   <p class="sub">Mình làm đồ hoạ, motion và nhận diện thương hiệu. Làm đậm, làm thẳng, không làm cho an toàn.</p>
   <div class="foot m"><div>Selected work<b>04 projects</b></div><div>Years in design<b>05+</b></div><div>Scroll<b>↓</b></div></div>
 </header>
@@ -130,7 +130,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
   // reveal
   var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}})},{threshold:.15});
   [].forEach.call(document.querySelectorAll('.rv'),function(n,i){n.style.transitionDelay=(i%4)*60+'ms';io.observe(n)});
-  var hv=$('#hero video'),lines=[].slice.call(document.querySelectorAll('#hero h1 span')),bar=$('#bar'),mqEl=$('.marq div');
+  var hv=$('#hero video'),bar=$('#bar'),mqEl=$('.marq div');
   var tick=false,nav=$("nav");
   function frame(){
     tick=false;
@@ -139,7 +139,6 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
     if(y<vh*1.2){
       hv.style.transform='translateY('+(y*.25)+'px) scale('+(1+p*.08)+')';
       hv.style.opacity=1-p*.7;
-      lines.forEach(function(l,i){l.style.transform='translateX('+((i%2?1:-1)*p*-9*(i+1))+'vw)'});
     }
     mqEl.style.transform='translateX('+(-(y*.35)%(mqEl.scrollWidth/10))+'px)';
     var r=at.getBoundingClientRect(),prog=(vh*.85-r.top)/(r.height+vh*.35);
@@ -148,6 +147,79 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
   }
   addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(frame)}},{passive:true});
   addEventListener('resize',frame);frame();
+})();
+
+/* Headline = dot field. Chữ làm bằng ô vuông như video; chuột lướt/chạm thì chấm vỡ ra rồi loang về chỗ cũ. */
+(function(){
+  var cv=document.getElementById('hd'),cx=cv.getContext('2d'),LINES=['DESIGN','WITHOUT','A NET.'];
+  var CREAM='#f6e4cc',reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var W,H,P,gw,gh,dpr,N,hx,hy,ox,oy,vx,vy,cov,edge,rnd,on=true,frame=0,mx=-1e4,my=-1e4,pmx=-1e4,pmy=-1e4,burst=0;
+  var FONT='Bahnschrift,"Arial Narrow",Impact,sans-serif';
+  function setFont(c,fs){c.font='700 '+fs+'px '+FONT;if('letterSpacing' in c)c.letterSpacing=(-.03*fs)+'px'}
+  function build(){
+    dpr=Math.min(2,devicePixelRatio||1);
+    W=cv.parentNode.clientWidth;
+    var fs=Math.min(206,Math.max(64,innerWidth*.107)),m=document.createElement('canvas').getContext('2d');
+    setFont(m,fs);
+    var widest=Math.max.apply(null,LINES.map(function(t){return m.measureText(t).width}));
+    if(widest>W)fs*=W/widest*.98;
+    var lh=fs*.82,capH=fs*.7;
+    H=Math.ceil(capH+lh*2+fs*.06);
+    cv.style.height=H+'px';cv.width=W*dpr;cv.height=H*dpr;
+    P=Math.max(3,fs/44);gw=Math.ceil(W/P);gh=Math.ceil(H/P);
+    var o=document.createElement('canvas');o.width=gw;o.height=gh;var oc=o.getContext('2d');
+    oc.scale(1/P,1/P);setFont(oc,fs);oc.fillStyle='#fff';oc.textBaseline='alphabetic';
+    LINES.forEach(function(t,i){oc.fillText(t,0,capH+i*lh)});
+    var a=oc.getImageData(0,0,gw,gh).data,c=new Float32Array(gw*gh),i,j;
+    for(i=0;i<gw*gh;i++)c[i]=a[i*4+3]/255;
+    var list=[];
+    for(j=0;j<gh;j++)for(i=0;i<gw;i++){
+      var k=j*gw+i,v=c[k],d=0;
+      for(var dj=-2;dj<=2;dj++)for(var di=-2;di<=2;di++){var ii=i+di,jj=j+dj;if(ii>=0&&jj>=0&&ii<gw&&jj<gh)d=Math.max(d,c[jj*gw+ii])}
+      if(v>.2)list.push([i,j,v,0]);else if(d>.5)list.push([i,j,0,1]);   // 1 = chấm rìa loang
+    }
+    N=list.length;hx=new Float32Array(N);hy=new Float32Array(N);ox=new Float32Array(N);oy=new Float32Array(N);
+    vx=new Float32Array(N);vy=new Float32Array(N);cov=new Float32Array(N);edge=new Uint8Array(N);rnd=new Float32Array(N);
+    list.forEach(function(e,n){
+      hx[n]=(e[0]+.5)*P;hy[n]=(e[1]+.5)*P;cov[n]=e[2];edge[n]=e[3];
+      var an=Math.random()*6.283,r=(reduce?0:60+Math.random()*160);ox[n]=Math.cos(an)*r;oy[n]=Math.sin(an)*r;rnd[n]=Math.random();
+    });
+  }
+  function step(){
+    if(!on){requestAnimationFrame(step);return}
+    frame++;
+    if(frame%2===0)for(var n=0;n<N;n++)rnd[n]=Math.random();
+    var R=Math.max(90,P*26),R2=R*R,k=.055,damp=.84,mvx=mx-pmx,mvy=my-pmy,sp=Math.min(30,Math.hypot(mvx,mvy));pmx=mx;pmy=my;
+    cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);cx.fillStyle=CREAM;
+    var bR=burst>0?R*1.9:R,bR2=bR*bR;
+    for(var n=0;n<N;n++){
+      var px=hx[n]+ox[n],py=hy[n]+oy[n],dx=px-mx,dy=py-my,d2=dx*dx+dy*dy;
+      if(!reduce&&d2<bR2){
+        var d=Math.sqrt(d2)+.001,f=(1-d/bR);f*=f;
+        var push=(burst>0?7:2.2)*f+sp*.05*f;
+        vx[n]+=dx/d*push+(Math.random()-.5)*f*3+ -dy/d*f*.7;
+        vy[n]+=dy/d*push+(Math.random()-.5)*f*3+ dx/d*f*.7;
+      }
+      vx[n]=(vx[n]-ox[n]*k)*damp;vy[n]=(vy[n]-oy[n]*k)*damp;ox[n]+=vx[n];oy[n]+=vy[n];
+      var disp=Math.abs(ox[n])+Math.abs(oy[n]);
+      var vis;
+      if(edge[n])vis=rnd[n]<(disp>3?.5:.09);                   // rìa chữ: lấm tấm nhấp nháy
+      else if(cov[n]<.7)vis=rnd[n]<cov[n]+.15;                 // viền chữ: thưa dần
+      else vis=disp>10?rnd[n]>.12:true;                        // lõi chữ: đặc, vỡ thì rụng bớt
+      if(!vis)continue;
+      var s=P*(edge[n]?.5:.82)*(1-Math.min(.45,disp/60));
+      cx.fillRect(hx[n]+ox[n]-s/2,hy[n]+oy[n]-s/2,s,s);
+    }
+    if(burst>0)burst--;
+    requestAnimationFrame(step);
+  }
+  function pos(e){var r=cv.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top}
+  addEventListener('pointermove',pos,{passive:true});
+  addEventListener('pointerdown',function(e){pos(e);burst=10},{passive:true});
+  document.addEventListener('pointerleave',function(){mx=my=-1e4});
+  new IntersectionObserver(function(e){on=e[0].isIntersecting}).observe(document.getElementById('hero'));
+  var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(build,150)});
+  (document.fonts&&document.fonts.load?document.fonts.load('700 100px Bahnschrift'):Promise.resolve()).then(function(){build();step()},function(){build();step()});
 })();
 </script>
 </body>
