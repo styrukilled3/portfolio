@@ -153,7 +153,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
 (function(){
   var cv=document.getElementById('hd'),cx=cv.getContext('2d'),LINES=['DESIGN','WITHOUT','A NET.'];
   var CREAM='#f6e4cc',reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  var W,H,P,gw,gh,dpr,N,hx,hy,ox,oy,vx,vy,cov,edge,rnd,on=true,frame=0,mx=-1e4,my=-1e4,pmx=-1e4,pmy=-1e4,burst=0;
+  var hs,W,H,P,gw,gh,dpr,N,hx,hy,ox,oy,vx,vy,cov,edge,rnd,on=true,frame=0,mx=-1e4,my=-1e4,pmx=-1e4,pmy=-1e4,burst=0;
   var FONT='Bahnschrift,"Arial Narrow",Impact,sans-serif';
   function setFont(c,fs){c.font='700 '+fs+'px '+FONT;if('letterSpacing' in c)c.letterSpacing=(-.03*fs)+'px'}
   function build(){
@@ -179,33 +179,32 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
       if(v>.2)list.push([i,j,v,0]);else if(d>.5)list.push([i,j,0,1]);   // 1 = chấm rìa loang
     }
     N=list.length;hx=new Float32Array(N);hy=new Float32Array(N);ox=new Float32Array(N);oy=new Float32Array(N);
-    vx=new Float32Array(N);vy=new Float32Array(N);cov=new Float32Array(N);edge=new Uint8Array(N);rnd=new Float32Array(N);
+    vx=new Float32Array(N);vy=new Float32Array(N);cov=new Float32Array(N);edge=new Uint8Array(N);rnd=new Float32Array(N);hs=new Float32Array(N);
     list.forEach(function(e,n){
       hx[n]=(e[0]+.5)*P;hy[n]=(e[1]+.5)*P;cov[n]=e[2];edge[n]=e[3];
-      var an=Math.random()*6.283,r=(reduce?0:60+Math.random()*160);ox[n]=Math.cos(an)*r;oy[n]=Math.sin(an)*r;rnd[n]=Math.random();
+      var an=Math.random()*6.283,r=(reduce?0:60+Math.random()*160);ox[n]=Math.cos(an)*r;oy[n]=Math.sin(an)*r;rnd[n]=Math.random();hs[n]=Math.random();
     });
   }
   function step(){
     if(!on){requestAnimationFrame(step);return}
     frame++;
-    if(frame%2===0)for(var n=0;n<N;n++)rnd[n]=Math.random();
-    var R=Math.max(90,P*26),R2=R*R,k=.055,damp=.84,mvx=mx-pmx,mvy=my-pmy,sp=Math.min(30,Math.hypot(mvx,mvy));pmx=mx;pmy=my;
+    var R=Math.max(90,P*26),R2=R*R,k=.028,damp=.9,mvx=mx-pmx,mvy=my-pmy,sp=Math.min(30,Math.hypot(mvx,mvy));pmx=mx;pmy=my;
     cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);cx.fillStyle=CREAM;
     var bR=burst>0?R*1.9:R,bR2=bR*bR;
     for(var n=0;n<N;n++){
       var px=hx[n]+ox[n],py=hy[n]+oy[n],dx=px-mx,dy=py-my,d2=dx*dx+dy*dy;
       if(!reduce&&d2<bR2){
         var d=Math.sqrt(d2)+.001,f=(1-d/bR);f*=f;
-        var push=(burst>0?7:2.2)*f+sp*.05*f;
-        vx[n]+=dx/d*push+(Math.random()-.5)*f*3+ -dy/d*f*.7;
-        vy[n]+=dy/d*push+(Math.random()-.5)*f*3+ dx/d*f*.7;
+        var push=(burst>0?3.2:.9)*f+sp*.02*f;
+        vx[n]+=dx/d*push+(rnd[n]-.5)*f*.9+ -dy/d*f*.3;
+        vy[n]+=dy/d*push+(hs[n]-.5)*f*.9+ dx/d*f*.3;
       }
       vx[n]=(vx[n]-ox[n]*k)*damp;vy[n]=(vy[n]-oy[n]*k)*damp;ox[n]+=vx[n];oy[n]+=vy[n];
       var disp=Math.abs(ox[n])+Math.abs(oy[n]);
-      var vis;
-      if(edge[n])vis=rnd[n]<(disp>3?.5:.09);                   // rìa chữ: lấm tấm nhấp nháy
-      else if(cov[n]<.7)vis=rnd[n]<cov[n]+.15;                 // viền chữ: thưa dần
-      else vis=disp>10?rnd[n]>.12:true;                        // lõi chữ: đặc, vỡ thì rụng bớt
+      var vis,tw=((frame*.012+rnd[n]*7)%1);   // nhấp nháy chậm theo pha riêng từng chấm
+      if(edge[n])vis=tw<(disp>3?.5:.1);                   // rìa chữ: lấm tấm nhấp nháy
+      else if(cov[n]<.7)vis=tw<cov[n]+.2;                 // viền chữ: thưa dần
+      else vis=disp>10?hs[n]>.12:true;                        // lõi chữ: đặc, vỡ thì rụng bớt
       if(!vis)continue;
       var s=P*(edge[n]?.5:.82)*(1-Math.min(.45,disp/60));
       cx.fillRect(hx[n]+ox[n]-s/2,hy[n]+oy[n]-s/2,s,s);
