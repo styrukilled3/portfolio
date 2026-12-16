@@ -127,7 +127,7 @@ r.setAnimationLoop((now) => {
   // độ tụ: 0 = hạt tản, 1 = đông thành kim loại
   let form = calm ? 1 : Math.min(1, (now - born) / 2600);
   const b = (now - burstAt) / 2400;
-  if (!calm && b >= 0 && b < 1) form = b < 0.3 ? 1 - ease(b / 0.3) * 0.48 : 0.52 + ease((b - 0.3) / 0.7) * 0.48;
+  if (!calm && b >= 0 && b < 1) form = b < 0.3 ? 1 - ease(b / 0.3) * 0.32 : 0.68 + ease((b - 0.3) / 0.7) * 0.32;
   const solid = ease(Math.max(0, Math.min(1, (form - 0.78) / 0.22)));
   for (const mt of mats) { mt.opacity = solid; mt.visible = solid > 0.01; mt.depthWrite = solid > 0.6; }
   dots.visible = solid < 0.995;
