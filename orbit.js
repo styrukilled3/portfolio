@@ -89,17 +89,45 @@ async function init() {
   });
   const full = new THREE.Vector4(1, 1, 0, 0);
   const vs = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
-  const fs = `uniform sampler2D map; uniform float asp, dim; uniform vec4 crop; varying vec2 vUv;
-    void main(){
-      vec2 p=(vUv-.5)*vec2(asp,1.), b=vec2(asp,1.)*.5-.085;
-      float d=length(max(abs(p)-b,0.))-.085;
-      float a=1.-smoothstep(-fwidth(d),fwidth(d),d);
-      if(a<.01) discard;
-      vec2 uv=vUv; if(!gl_FrontFacing) uv.x=1.-uv.x;
+  // Card là chấm dither kem trên đỏ; reveal > 0 thì loang từ chỗ bấm ra, lộ hình thật.
+  const fs = `uniform sampler2D map; uniform float asp, dim, reveal, vid; uniform vec4 crop; uniform vec2 hit; varying vec2 vUv;
+    const vec2 G = vec2(104., 78.);
+    float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+    float b2(vec2 a){ a=floor(a); return fract(a.x/2.+a.y*a.y*.75); }
+    float b8(vec2 a){ return b2(a*.25)*.0625+b2(a*.5)*.25+b2(a); }
+    vec3 px(vec2 uv){
       vec3 c=texture2D(map,uv*crop.xy+crop.zw).rgb;
-      if(!gl_FrontFacing) c*=.32;
-      c=mix(c,c*.45,dim);
-      gl_FragColor=vec4(c,a);
+      if(vid>.5) c=pow(c,vec3(2.2));
+      return c;
+    }
+    float lum(vec3 c){ return dot(pow(c,vec3(1./2.2)),vec3(.299,.587,.114)); }
+    void main(){
+      vec2 uv=vUv; if(!gl_FrontFacing) uv.x=1.-uv.x;
+      vec2 cell=floor(uv*G);
+      float n=h21(cell);
+      // rìa rụng chấm
+      vec2 e2=min(cell+.5,G-cell-.5);
+      e2.x+=(h21(vec2(7.,cell.y))-.5)*5.; e2.y+=(h21(vec2(cell.x,3.))-.5)*5.;
+      float keep=smoothstep(0.,mix(11.,2.6,reveal),min(e2.x,e2.y));
+      if(n>keep*keep) discard;
+
+      vec2 cuv=(cell+.5)/G;
+      float l=lum(px(cuv));
+      float bg=(lum(px(vec2(.015,.5)))+lum(px(vec2(.985,.5))))*.5;
+      float ink=mix(l,1.-l,step(.55,bg));
+      ink=smoothstep(.07,.8,ink);
+      vec2 f=abs(fract(uv*G)-.5);
+      float on=step(b8(cell)+.008,ink)*step(max(f.x,f.y),.43);
+      vec3 red=pow(vec3(.671,.157,.016),vec3(2.2)), cream=pow(vec3(.965,.894,.8),vec3(2.2));
+      vec3 c=mix(red,cream,on);
+
+      float r=reveal*1.75-length((cuv-hit)*vec2(asp,1.))-n*.28;
+      if(r>0.) c=px(uv);
+      else if(r>-.09 && reveal>.001){ if(h21(cell+9.)<.35) discard; c=mix(red,cream,step(.45,h21(cell+4.))); }
+
+      if(!gl_FrontFacing) c=mix(red,c,.28);
+      c=mix(c,mix(red,c,.3),dim);
+      gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`;
   const rows = [[-64, 6], [-39, 10], [-13, 12], [13, 12], [39, 10], [64, 6]];
@@ -113,8 +141,8 @@ async function init() {
       const th = (j + (r % 2) * .5) / n * Math.PI * 2;
       const si = isVid ? nImg + kVid++ % vlist.length : kImg++ % nImg;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.ShaderMaterial({
-        uniforms: { map: { value: texs[si] }, crop: { value: si < nImg ? full : vlist[si - nImg] }, asp: { value: W / H }, dim: { value: 0 } },
-        vertexShader: vs, fragmentShader: fs, side: THREE.DoubleSide, transparent: true,
+        uniforms: { map: { value: texs[si] }, crop: { value: si < nImg ? full : vlist[si - nImg] }, asp: { value: W / H }, dim: { value: 0 }, reveal: { value: 0 }, vid: { value: 0 }, hit: { value: new THREE.Vector2(.5, .5) } },
+        vertexShader: vs, fragmentShader: fs, side: THREE.DoubleSide,
       }));
       m.position.set(Math.cos(phi) * Math.sin(th), Math.sin(phi), Math.cos(phi) * Math.cos(th));
       m.rotation.order = 'YXZ'; m.rotation.set(-phi, th, 0);
@@ -130,8 +158,7 @@ async function init() {
   const pad2 = n => String(n).padStart(2, '0');
   function ui() {
     num.textContent = pad2(focus ? focus.userData.src + 1 : 0) + ' / ' + pad2(texs.length);
-    btn.classList.toggle('x', !!(focus || inside));
-    lab.textContent = focus || inside ? 'Đóng' : 'Vào trong';
+    lab.textContent = focus || inside ? '[×] Đóng' : '[+] Vào trong';
   }
   // bản nét: chỉ tải khi đang xem, đóng thì bỏ
   let hd = null;
@@ -204,7 +231,7 @@ async function init() {
     const b = cv.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1), cam);
     const hit = ray.intersectObjects(cards)[0];
-    if (hit) open(hit.object);
+    if (hit) { hit.object.material.uniforms.hit.value.copy(hit.uv); open(hit.object); }
   });
 
   function size() {
@@ -244,8 +271,11 @@ async function init() {
     cam.position.z = dist;
     cam.fov += ((inside ? 72 : 36) - cam.fov) * e; cam.updateProjectionMatrix();
     cards.forEach(m => {
-      const u = m.material.uniforms.dim;
+      const U = m.material.uniforms, u = U.dim;
       u.value += ((focus && m !== focus ? 1 : 0) - u.value) * e;
+      U.vid.value = U.map.value.isVideoTexture ? 1 : 0;
+      const rv = U.reveal;
+      rv.value = m === focus ? Math.min(1, rv.value + dt / (reduce ? 1 : 75)) : Math.max(0, rv.value - dt / 40);
     });
     ren.render(scene, cam);
     requestAnimationFrame(loop);

@@ -88,13 +88,10 @@ p.t .w.on{opacity:1;translate:0 0}
 #orbit .ot.br{right:var(--pad);bottom:var(--pad);text-align:right}
 #orbit .op{position:absolute;left:var(--pad);bottom:var(--pad);max-width:26ch;pointer-events:none}
 #orbit .on{position:absolute;right:var(--pad);top:calc(var(--pad)*2.6);pointer-events:none}
-#orbit .opill{position:absolute;left:50%;bottom:var(--pad);transform:translateX(-50%);display:flex;align-items:center;gap:16px;padding:7px 22px 7px 7px;background:var(--cream);color:var(--red);border-radius:999px;white-space:nowrap}
-#orbit .opill i{font-style:normal;min-width:9ch}
-#orbit .opill a{border-left:1px solid rgba(171,40,4,.3);padding-left:16px}
-#orbitbtn{position:relative;width:42px;height:42px;border:0;border-radius:50%;background:var(--red);cursor:pointer;transition:rotate .5s cubic-bezier(.2,.7,.2,1)}
-#orbitbtn.x{rotate:45deg}
-#orbitbtn span:before,#orbitbtn span:after{content:"";position:absolute;left:50%;top:50%;width:16px;height:1.5px;background:var(--cream);transform:translate(-50%,-50%)}
-#orbitbtn span:after{transform:translate(-50%,-50%) rotate(90deg)}
+#orbit .opill{position:absolute;left:50%;bottom:var(--pad);transform:translateX(-50%);display:flex;align-items:center;gap:3em;white-space:nowrap}
+#orbitbtn{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:12px 0;min-width:13ch;text-align:left;cursor:pointer}
+#orbit .opill a{padding:12px 0}
+#orbitbtn:hover,#orbit .opill a:hover{text-decoration:underline;text-underline-offset:5px}
 .step{display:grid;grid-template-columns:8vw 1fr 30vw;gap:2vw;align-items:start;border-top:1px solid rgba(246,228,204,.55);padding:2.2vw 0}
 .step:last-child{border-bottom:1px solid rgba(246,228,204,.55)}
 .step h3{font-size:clamp(44px,7vw,140px)}
@@ -157,7 +154,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
   <div class="ot br"><i>G</i>raphic<br>&amp; motion</div>
   <div class="op m">Tôi làm graphic và motion.<b>Kéo để xoay, bấm vào một tấm để xem.</b></div>
   <div class="on m" id="orbitnum"></div>
-  <div class="opill m"><button id="orbitbtn" aria-label="Phóng vào / đóng"><span></span></button><i id="orbitlab">Vào trong</i><a href="#contact">Liên hệ</a></div>
+  <div class="opill m"><button id="orbitbtn"><span id="orbitlab">[+] Vào trong</span></button><a href="#contact">Liên hệ</a></div>
 </section>
 
 <section id="work">
