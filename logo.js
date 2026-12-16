@@ -29,6 +29,7 @@ cam.position.z = 2000;
 
 // lớp hậu kỳ: logo render vào target, vệt chuột quyết định chỗ nào biến thành hạt
 const rt = new THREE.WebGLRenderTarget(2, 2, { samples: 4, type: THREE.HalfFloatType });
+const rtB = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
 let TW = 320, TH = 180, heat = new Float32Array(TW * TH), bytes = new Uint8Array(TW * TH);
 function makeTrailTex() {
   const t = new THREE.DataTexture(bytes, TW, TH, THREE.RedFormat, THREE.UnsignedByteType);
@@ -42,12 +43,12 @@ const post = new THREE.ShaderMaterial({
   transparent: true, depthTest: false, depthWrite: false,
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   uniforms: {
-    uScene: { value: rt.texture }, uTrail: { value: trailTex },
+    uScene: { value: rt.texture }, uBack: { value: rtB.texture }, uTrail: { value: trailTex },
     uRes: { value: new THREE.Vector2() }, uDpr: { value: r.getPixelRatio() }, uTime: { value: 0 }
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
   fragmentShader: `
-    uniform sampler2D uScene, uTrail; uniform vec2 uRes; uniform float uDpr, uTime;
+    uniform sampler2D uScene, uTrail, uBack; uniform vec2 uRes; uniform float uDpr, uTime;
     varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float b2(vec2 a){ a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
@@ -74,7 +75,19 @@ const post = new THREE.ShaderMaterial({
       float th = mix(b8(cell) + .004, h(cell + 3.3), smoothstep(.02, .35, t));
       vec2 f = fract(gl_FragCoord.xy / cs) - .5;
       float on = step(.002, dens) * step(th, dens) * step(max(abs(f.x), abs(f.y)), .42);
-      gl_FragColor = vec4(vec3(.965, .894, .8) * on, on);
+      // 2 logo phía sau: lấy mẫu toả tròn để nhoè, chấm rải ngẫu nhiên cho mềm
+      float ba = 0., bl = 0.;
+      for (int i = 0; i < 20; i++) {
+        float fi = float(i), an = fi * 2.39996;
+        vec4 q = texture2D(uBack, uv + vec2(cos(an), sin(an)) * sqrt((fi + .5) / 20.) * 15. * uDpr / uRes);
+        ba += q.a;
+        float ql = dot(q.rgb / max(q.a, .0001), vec3(.299, .587, .114));
+        bl += q.a * ql / (ql + .32);
+      }
+      float bdens = (ba * .2 + bl * .75) / 20. * (1. - a);
+      float bon = step(.01, bdens) * step(h(cell + 5.7), bdens) * step(max(abs(f.x), abs(f.y)), .42) * (1. - on);
+      float al = on + bon * .7;
+      gl_FragColor = vec4(vec3(.965, .894, .8) * al, al);
     }`
 });
 const postScene = new THREE.Scene();
@@ -87,6 +100,7 @@ function size() {
   r.setSize(W, H);
   const d = r.getPixelRatio();
   rt.setSize(W * d, H * d);
+  rtB.setSize(Math.ceil(W * d / 3), Math.ceil(H * d / 3));
   post.uniforms.uRes.value.set(W * d, H * d);
   TH = Math.max(2, Math.round(TW * H / W));
   heat = new Float32Array(TW * TH); bytes = new Uint8Array(TW * TH);
@@ -101,6 +115,13 @@ addEventListener('resize', size);
 
 const pivot = new THREE.Group();
 scene.add(pivot);
+for (const l of [key, fill, rim]) l.layers.enableAll();
+// vị trí (theo tỉ lệ màn hình), cỡ (so với logo chính), tốc độ xoay
+const backs = [
+  { g: new THREE.Group(), x: -0.29, y: 0.17, s: 0.4, v: -0.55, tilt: 0.28, par: 40 },
+  { g: new THREE.Group(), x: 0.3, y: -0.19, s: 0.31, v: 0.75, tilt: -0.34, par: 70 },
+];
+for (const b of backs) scene.add(b.g);
 let mats = [], dots = null, unit = 2, ready = false;
 
 new GLTFLoader().load('styru-logo.glb', (g) => {
@@ -154,13 +175,18 @@ new GLTFLoader().load('styru-logo.glb', (g) => {
       void main(){ gl_FragColor = vec4(.92, .78, .6, uA); }`
   }));
   pivot.add(m, dots);
+  for (const b of backs) {
+    const c = m.clone();
+    c.traverse((o) => o.layers.set(1));
+    b.g.add(c);
+  }
   ready = true;
 }, undefined, () => {
   intro.style.display = 'none';
 });
 
 // tương tác
-let ry = 0, rx = 0, vy = 0.006, drag = false, px = 0, py = 0, moved = 0, my = 0;
+let spin = 0, mx = 0, ry = 0, rx = 0, vy = 0.006, drag = false, px = 0, py = 0, moved = 0, my = 0;
 let born = null, burstAt = -1e9, mouse = null, prev = null;
 hit.addEventListener('pointerdown', (e) => {
   drag = true; moved = 0; px = e.clientX; py = e.clientY;
@@ -175,6 +201,7 @@ addEventListener('pointermove', (e) => {
   const b = r.domElement.getBoundingClientRect();
   mouse = { x: (e.clientX - b.left) / b.width, y: (e.clientY - b.top) / b.height };
   my = e.clientY / innerHeight - 0.5;
+  mx = e.clientX / innerWidth - 0.5;
   if (!drag) return;
   moved += Math.abs(e.clientX - px) + Math.abs(e.clientY - py);
   vy = (e.clientX - px) * 0.008; ry += vy;
@@ -236,8 +263,20 @@ r.setAnimationLoop((now) => {
   pivot.position.set(0, idle * 8, 0);
   pivot.rotation.set(rx, ry, idle * 0.02);
 
+  if (!calm) spin += 0.006 * dt;
+  for (const b of backs) {
+    b.g.scale.setScalar(Math.min(H * 0.7, W * 0.95) * b.s / unit);
+    b.g.position.set(b.x * W - (calm ? 0 : mx * b.par), b.y * H + (calm ? 0 : my * b.par + Math.sin(now / 1300 + b.par) * 12), 0);
+    b.g.rotation.set(0.15, spin * b.v + b.par, b.tilt);
+  }
+
   paintTrail(dt);
   post.uniforms.uTime.value = now / 1000;
+  cam.layers.set(1);
+  r.setRenderTarget(rtB);
+  r.clear();
+  r.render(scene, cam);
+  cam.layers.set(0);
   r.setRenderTarget(rt);
   r.clear();
   r.render(scene, cam);
