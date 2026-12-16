@@ -110,7 +110,7 @@ async function init() {
       vec2 e2=min(cell+.5,G-cell-.5);
       vec2 q=uv*vec2(asp,1.)*7., qi=floor(q), qf=smoothstep(0.,1.,fract(q));
       float wob=mix(mix(h21(qi),h21(qi+vec2(1,0)),qf.x),mix(h21(qi+vec2(0,1)),h21(qi+vec2(1,1)),qf.x),qf.y);
-      float band=mix(11.,3.4,reveal)*k;
+      float band=mix(20.,3.4,reveal)*k;
       float keep=smoothstep(0.,band,min(e2.x,e2.y)+(wob-.5)*band*.9);
       if(n>keep*keep) discard;
 
@@ -119,6 +119,9 @@ async function init() {
       float bg=(lum(px(vec2(.015,.5)))+lum(px(vec2(.985,.5))))*.5;
       float ink=mix(l,1.-l,step(.55,bg));
       ink=mix(.11,1.,pow(smoothstep(.02,.82,ink),.8));
+      // đậm ở giữa, càng ra mép càng nhạt
+      float rr=length((cuv-.5)*2.*vec2(.92,1.))+(wob-.5)*.3;
+      ink*=mix(.06,1.,1.-smoothstep(.22,1.08,rr));
       vec2 f=abs(fract(uv*G)-.5);
       float on=step(b8(cell)+.008,ink)*step(max(f.x,f.y),.47);
       vec3 red=pow(vec3(.671,.157,.016),vec3(2.2)), cream=pow(vec3(.965,.894,.8),vec3(2.2));
