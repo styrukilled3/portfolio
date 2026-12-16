@@ -4,7 +4,8 @@ import * as THREE from 'three';
 // Hàng thiết kế và hàng video xen kẽ nhau, tính từ trên xuống: 1 thiết kế, 2 video, 3 thiết kế...
 // IMAGES: ['work/01.jpg', ...]   VIDEOS: [{ src: 'work/01.mp4' }, ...]
 // Để trống thì dùng tạm khung hình + card chữ cho thiết kế, video mặt cho video.
-const IMAGES = [];
+// Mỗi file có thêm bản nét tên "-hd" (01.jpg -> 01-hd.jpg), chỉ tải khi bấm vào card.
+const IMAGES = [1, 2, 3, 4].map(n => `work/thiet-ke-0${n}.jpg`);
 const VIDEOS = [1, 2, 3, 4].map(n => ({ src: `work/video-0${n}.mp4` }));
 // zoom, fx, fy: phóng và vị trí khung cắt 4:3 (chỉ dùng cho video tạm)
 const TEMP_VIDEOS = [[1.45, .02, .3], [2.1, .08, .15], [1.75, .05, .65]]
@@ -132,7 +133,39 @@ async function init() {
     btn.classList.toggle('x', !!(focus || inside));
     lab.textContent = focus || inside ? 'Đóng' : 'Vào trong';
   }
+  // bản nét: chỉ tải khi đang xem, đóng thì bỏ
+  let hd = null;
+  function dropHD() {
+    if (!hd) return;
+    const u = hd.m.material.uniforms;
+    u.map.value = hd.map; u.crop.value = hd.crop;
+    if (hd.el) { hd.el.pause(); hd.el.removeAttribute('src'); hd.el.load(); }
+    if (hd.t) hd.t.dispose();
+    hd = null;
+  }
+  function loadHD(m) {
+    const si = m.userData.src, isV = si >= nImg;
+    const path = isV ? (VIDEOS[si - nImg] || {}).src : IMAGES[si];
+    if (!path) return;
+    const url = path.replace(/(\.\w+)$/, '-hd$1'), u = m.material.uniforms;
+    const h = hd = { m, map: u.map.value, crop: u.crop.value };
+    const use = t => {
+      if (hd !== h) { t.dispose(); return; }
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+      h.t = t; u.map.value = t; u.crop.value = full;
+    };
+    if (isV) {
+      const el = h.el = document.createElement('video'), low = texs[si].image;
+      el.muted = el.loop = el.playsInline = true; el.preload = 'auto';
+      el.addEventListener('loadedmetadata', () => { el.currentTime = low.currentTime; el.play().catch(() => {}); }, { once: true });
+      el.addEventListener('playing', () => use(new THREE.VideoTexture(el)), { once: true });
+      el.src = url;
+    } else {
+      new THREE.TextureLoader().load(url, use);
+    }
+  }
   function close() {
+    dropHD();
     if (focus) {
       // trả góc xoay hiện tại về rx/ry để xoay tiếp không bị giật
       const f = new THREE.Vector3(0, 0, 1).applyQuaternion(ball.quaternion.clone().invert());
@@ -141,6 +174,7 @@ async function init() {
     focus = null; inside = false; ui();
   }
   function open(m) {
+    dropHD(); loadHD(m);
     focus = m; inside = false; vx = vy = 0;
     qT.copy(m.quaternion).invert(); ui();
   }
