@@ -1,5 +1,6 @@
 // Slide 3: quả cầu ghép từ card. Kéo để xoay, bấm card để xem, nút + để vào trong.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Hàng thiết kế và hàng video xen kẽ nhau, tính từ trên xuống: 1 thiết kế, 2 video, 3 thiết kế...
 // IMAGES: ['work/01.jpg', ...]   VIDEOS: [{ src: 'work/01.mp4' }, ...]
@@ -258,6 +259,44 @@ async function init() {
     const q = 96 * Math.pow(1.25, Math.round(Math.log(c / 96) / Math.log(1.25)));
     m.material.uniforms.cols.value = Math.round(q);
   }
+  // logo chấm xoay nhẹ ở góc dưới trái
+  const lScene = new THREE.Scene(), lPivot = new THREE.Group();
+  const lCam = new THREE.OrthographicCamera(-.6, .6, .6, -.6, -10, 10);
+  lScene.add(lPivot);
+  let lReady = false;
+  const lMat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide, uniforms: { cs: { value: 1.5 * ren.getPixelRatio() } },
+    vertexShader: `varying vec3 vP; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); vP=p.xyz; gl_Position=projectionMatrix*p; }`,
+    fragmentShader: `uniform float cs; varying vec3 vP;
+      float b2(vec2 a){ a=floor(a); return fract(a.x/2.+a.y*a.y*.75); }
+      float b8(vec2 a){ return b2(a*.25)*.0625+b2(a*.5)*.25+b2(a); }
+      void main(){
+        vec3 n=normalize(cross(dFdx(vP),dFdy(vP)));
+        float d=max(dot(n,normalize(vec3(-.55,.6,.6))),0.);
+        float l=.2+.85*pow(d,1.4)+.35*pow(1.-abs(n.z),2.);
+        if(b8(gl_FragCoord.xy/cs)+.008>l) discard;
+        gl_FragColor=vec4(.965,.894,.8,1.);
+      }`,
+  });
+  new GLTFLoader().load('styru-logo.glb', g => {
+    const o = g.scene, box = new THREE.Box3().setFromObject(o);
+    o.position.sub(box.getCenter(new THREE.Vector3()));
+    o.traverse(c => { if (c.isMesh) c.material = lMat; });
+    lPivot.add(o);
+    lPivot.scale.setScalar(1 / box.getSize(new THREE.Vector3()).y);
+    lReady = true;
+  });
+  function drawLogo(t) {
+    const w = sec.clientWidth, h = sec.clientHeight;
+    if (!lReady || w < 800) return;
+    const sz = Math.min(w * .17, h * .32);
+    lPivot.rotation.set(.08, reduce ? 0 : t * .00045, 0);
+    ren.autoClear = false; ren.clearDepth();
+    ren.setViewport(w * .012, h * .025, sz, sz);
+    ren.render(lScene, lCam);
+    ren.setViewport(0, 0, w, h);
+    ren.autoClear = true;
+  }
   let on = false, last = performance.now();
   const qR = new THREE.Quaternion(), eu = new THREE.Euler();
   function loop(t) {
@@ -295,6 +334,7 @@ async function init() {
       rv.value = m === focus ? Math.min(1, rv.value + dt / (reduce ? 1 : 75)) : Math.max(0, rv.value - dt / 40);
     });
     ren.render(scene, cam);
+    drawLogo(t);
     requestAnimationFrame(loop);
   }
   new IntersectionObserver(es => {
