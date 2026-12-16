@@ -8,6 +8,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // Mỗi file có thêm bản nét tên "-hd" (01.jpg -> 01-hd.jpg), chỉ tải khi bấm vào card.
 const IMAGES = [1, 2, 3, 4].map(n => `work/thiet-ke-0${n}.jpg`);
 // WebM trước: H.264 giải mã bằng GPU hay bị đứng khi trang đang chạy WebGL
+import { INFO } from './work/thong-tin.js';
 const VEXT = document.createElement('video').canPlayType('video/webm; codecs="vp8"') ? 'webm' : 'mp4';
 const VIDEOS = [1, 2, 3, 4].map(n => ({ src: `work/video-0${n}.${VEXT}` }));
 // zoom, fx, fy: phóng và vị trí khung cắt 4:3 (chỉ dùng cho video tạm)
@@ -304,7 +305,7 @@ async function init() {
   let act = 0, actAt = -1e9, sheetOn = false, fontsOk = false, built = '';
   Promise.all([document.fonts.load('100px "Pinyon Script"'), document.fonts.load('400 100px Jost')]).catch(() => {}).then(() => { fontsOk = true; });
   function makeSheet(side, shift) {
-  let lock = null, mob = false, al = side;
+  let lock = null, shown = -1, infoAt = 0, mob = false, al = side;
   const rowNo = () => (act + shift) % rows.length;
   const lc = document.createElement('canvas'), lx = lc.getContext('2d');
   lc.setAttribute('aria-hidden', 'true');
@@ -324,11 +325,11 @@ async function init() {
     const R = h / 2 / (far * Math.tan(THREE.MathUtils.degToRad(18)));
     const gap = R + Math.min(150, w * .09);
     LX = side > 0 ? w / 2 + gap : 12;
-    LW = w / 2 - gap - 12; LH = Math.min(340, h * .46); LY = h * .5 - LH / 2;
+    LW = w / 2 - gap - 12; LH = Math.min(450, h * .6); LY = h * .5 - LH / 2;
     // mobile: một cái trên cầu bên phải, một cái dưới cầu bên trái
     mob = w < 900; al = mob ? -side : side;
     if (mob) {
-      LW = Math.min(280, w * .64); LH = 134;
+      LW = Math.min(280, w * .64); LH = 186;
       LX = side > 0 ? w - LW : 0;
       LY = side > 0 ? h / 2 - R - LH + 4 : h / 2 + R - 4;
     }
@@ -348,7 +349,7 @@ async function init() {
     x.font = `400 ${fs}px Jost`;
     fs *= Math.min(1, (LW - 40) / Math.max(width('Visual', fs), width('motion', fs)));
     x.fillStyle = '#fff';
-    const lh = fs * .98, y0 = LH / 2 - (lines.length - 1) * lh / 2 + fs * .2;
+    const lh = fs * .98, y0 = (mob ? LH - 56 : LH) / 2 - (lines.length - 1) * lh / 2 + fs * .2;
     lines.forEach((t, i) => {
       let px = al > 0 ? 24 : LW - 24 - (i === 0 ? width(t, fs) : (x.font = `400 ${fs}px Jost`, x.measureText(t).width));
       if (i === 0) {
@@ -375,6 +376,7 @@ async function init() {
     });
   }
   function draw(t, dt, w, h, changed) {
+    if (changed) shown = -1;
     if (changed) { lock = null; morph(w, h); }
     const row = rows.length - 1 - rowNo();
     if (!lock || facing(lock) < .35) {
@@ -424,6 +426,29 @@ async function init() {
     lx.font = '11px Consolas, "SF Mono", Menlo, monospace';
     lx.fillText(pad2(rowNo() + 1) + ' / ' + pad2(rows.length), al > 0 ? 26 : LW - 182, MY);
     lx.fillRect(al > 0 ? 92 : LW - 116, MY - 4, 90 * Math.min(1, (t - actAt) / HOLD), 1);
+    // thông tin project của tấm đang khoá, gõ ra từng chữ
+    const si = lock.userData.src;
+    if (si !== shown || changed) { shown = si; infoAt = t; }
+    const path = si < nImg ? IMAGES[si] : (VIDEOS[si - nImg] || {}).src;
+    const info = path && INFO[path.split('/').pop().replace(/\.\w+$/, '')];
+    if (info) {
+      let left = reduce ? 1e9 : Math.max(0, (t - infoAt - (t - actAt < 1100 ? 500 : 0)) / 14);
+      const ix = al > 0 ? 26 : LW - 26, iw = LW - 32;
+      let iy = MY + (mob ? 22 : 30);
+      lx.textAlign = 'left';
+      for (const [txt, size, alpha, gap] of [[info.ten, mob ? 12 : 13, 1, mob ? 17 : 21], [info.mang, 11, .7, 16], [info.viec, 11, .7, 16]]) {
+        if (!txt) continue;
+        lx.font = `${size}px Consolas, "SF Mono", Menlo, monospace`;
+        const tw = lx.measureText(txt).width, sq = Math.min(1, iw / tw);
+        const part = txt.slice(0, Math.floor(left)); left = Math.max(0, left - txt.length);
+        lx.globalAlpha = alpha;
+        lx.save();
+        lx.translate(al > 0 ? ix : ix - tw * sq, iy); lx.scale(sq, 1);
+        lx.fillText(part, 0, 0);
+        lx.restore();
+        iy += gap;
+      }
+    }
     lx.globalAlpha = 1;
   }
   return { lc, svg, draw };
