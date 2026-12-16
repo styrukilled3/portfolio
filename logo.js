@@ -30,6 +30,33 @@ cam.position.z = 2000;
 // lớp hậu kỳ: logo render vào target, vệt chuột quyết định chỗ nào biến thành hạt
 const rt = new THREE.WebGLRenderTarget(2, 2, { samples: 4, type: THREE.HalfFloatType });
 const rtB = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
+// chữ Styru khổng lồ chạy sau logo
+let textTex = new THREE.Texture(), textAspect = 3, textOff = 0, boost = 0, lastScroll = scrollY;
+function buildText() {
+  const fs = 560, c = document.createElement('canvas'), x = c.getContext('2d');
+  const fS = `${fs * 1.3}px "Pinyon Script"`, fN = `400 ${fs}px Jost`;
+  x.font = fS; const wS = x.measureText('S').width;
+  x.font = fN; const wN = x.measureText('tyru').width;
+  const lead = fs * 0.2, gap = fs * 0.03, tail = fs * 0.95;
+  c.width = Math.ceil(lead + wS + gap + wN + tail); c.height = Math.ceil(fs * 1.55);
+  x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
+  const base = fs * 1.12;
+  x.font = fS; x.fillText('S', lead, base);
+  x.font = fN; x.fillText('tyru', lead + wS + gap, base);
+  // ngôi sao 4 cánh ngăn giữa hai lần lặp
+  const cx = c.width - tail * 0.42, cy = base - fs * 0.3, R = fs * 0.27, k = R * 0.13;
+  x.beginPath(); x.moveTo(cx, cy - R);
+  x.quadraticCurveTo(cx + k, cy - k, cx + R, cy); x.quadraticCurveTo(cx + k, cy + k, cx, cy + R);
+  x.quadraticCurveTo(cx - k, cy + k, cx - R, cy); x.quadraticCurveTo(cx - k, cy - k, cx, cy - R);
+  x.fill();
+  textAspect = c.width / c.height;
+  textTex.dispose();
+  textTex = new THREE.CanvasTexture(c);
+  textTex.generateMipmaps = false;
+  textTex.minFilter = THREE.LinearFilter;
+  post.uniforms.uText.value = textTex;
+}
+Promise.all([document.fonts.load('400 100px Jost'), document.fonts.load('100px "Pinyon Script"')]).finally(buildText);
 let TW = 320, TH = 180, heat = new Float32Array(TW * TH), bytes = new Uint8Array(TW * TH);
 function makeTrailTex() {
   const t = new THREE.DataTexture(bytes, TW, TH, THREE.RedFormat, THREE.UnsignedByteType);
@@ -43,12 +70,13 @@ const post = new THREE.ShaderMaterial({
   transparent: true, depthTest: false, depthWrite: false,
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   uniforms: {
-    uScene: { value: rt.texture }, uBack: { value: rtB.texture }, uTrail: { value: trailTex },
+    uScene: { value: rt.texture }, uBack: { value: rtB.texture }, uText: { value: null },
+    uBand: { value: new THREE.Vector4() }, uSkew: { value: 0 }, uTrail: { value: trailTex },
     uRes: { value: new THREE.Vector2() }, uDpr: { value: r.getPixelRatio() }, uTime: { value: 0 }
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
   fragmentShader: `
-    uniform sampler2D uScene, uTrail, uBack; uniform vec2 uRes; uniform float uDpr, uTime;
+    uniform sampler2D uScene, uTrail, uBack, uText; uniform vec4 uBand; uniform float uSkew; uniform vec2 uRes; uniform float uDpr, uTime;
     varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float b2(vec2 a){ a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
@@ -90,6 +118,19 @@ const post = new THREE.ShaderMaterial({
       float bdens = ba * clamp(.13 + blum * 1.15, 0., 1.) * (1. - a);
       float bon = step(.01, bdens) * step(th, bdens) * step(max(abs(f.x), abs(f.y)), .42) * (1. - on);
       float al = on + bon * .88;
+      // typo: uBand = (offset, bề rộng 1 lần lặp, mép dưới, chiều cao) theo px css
+      vec2 px = uv * uRes / uDpr;
+      float ty = (px.y - uBand.z) / uBand.w;
+      float tx = (px.x + uBand.x - (ty - .5) * uBand.w * uSkew) / uBand.y;
+      float ta = texture2D(uText, vec2(fract(tx), ty)).a * step(0., ty) * step(ty, 1.);
+      float halo = a;
+      for (int i = 0; i < 8; i++) {
+        float an = float(i) * .7854;
+        halo = max(halo, texture2D(uScene, uv + vec2(cos(an), sin(an)) * 11. * uDpr / uRes).a);
+      }
+      float tdens = ta * mix(.34, .72, clamp(ty * 1.35 - .12, 0., 1.)) * (1. - halo) * (1. - ba);
+      float ton = step(.01, tdens) * step(th, tdens) * step(max(abs(f.x), abs(f.y)), .42) * (1. - on) * (1. - bon);
+      al += ton * .92;
       gl_FragColor = vec4(vec3(.965, .894, .8) * al, al);
     }`
 });
@@ -271,6 +312,13 @@ r.setAnimationLoop((now) => {
     b.g.position.set(b.x * W - (calm ? 0 : mx * b.par), b.y * H + (calm ? 0 : my * b.par + Math.sin(now / 1300 + b.par) * 12), 0);
     b.g.rotation.set(0.15, spin * b.v + b.par, b.tilt);
   }
+
+  const dScroll = Math.abs(scrollY - lastScroll); lastScroll = scrollY;
+  boost = Math.min(55, boost * Math.pow(0.94, dt) + dScroll * 0.12 + (drag ? Math.abs(vy) * 14 : 0));
+  if (!calm) textOff += (1.8 + boost) * dt;
+  const bandH = Math.min(H * 0.92, W * 0.62);
+  post.uniforms.uBand.value.set(textOff, bandH * textAspect, (H - bandH) / 2, bandH);
+  post.uniforms.uSkew.value = calm ? 0 : Math.min(0.55, boost * 0.014);
 
   paintTrail(dt);
   post.uniforms.uTime.value = now / 1000;
