@@ -1,8 +1,8 @@
-// Slide 3: quả cầu ghép từ card. Kéo để xoay, bấm card để xem, nút + để vào trong.
+// Slide 3: work chạy trên dải Möbius hình số 8. Kéo để xoay, bấm card để xem, nút + để lại gần.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-// Hàng thiết kế và hàng video xen kẽ nhau, tính từ trên xuống: 1 thiết kế, 2 video, 3 thiết kế...
+// Hàng giữa dải là video, hai hàng mép là thiết kế.
 // IMAGES: ['work/01.jpg', ...]   VIDEOS: [{ src: 'work/01.mp4' }, ...]
 // Để trống thì dùng tạm khung hình + card chữ cho thiết kế, video mặt cho video.
 // Mỗi file có thêm bản nét tên "-hd" (01.jpg -> 01-hd.jpg), chỉ tải khi bấm vào card.
@@ -91,7 +91,7 @@ async function init() {
   const full = new THREE.Vector4(1, 1, 0, 0);
   const vs = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
   // Card là chấm dither kem trên đỏ; reveal > 0 thì loang từ chỗ bấm ra, lộ hình thật.
-  const fs = `uniform sampler2D map; uniform float asp, dim, reveal, vid, cols; uniform vec4 crop; uniform vec2 hit; varying vec2 vUv;
+  const fs = `uniform sampler2D map; uniform float asp, dim, reveal, vid, cols, depth; uniform vec4 crop; uniform vec2 hit; varying vec2 vUv;
     float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
     float b2(vec2 a){ a=floor(a); return fract(a.x/2.+a.y*a.y*.75); }
     float b8(vec2 a){ return b2(a*.25)*.0625+b2(a*.5)*.25+b2(a); }
@@ -102,7 +102,7 @@ async function init() {
     }
     float lum(vec3 c){ return dot(pow(c,vec3(1./2.2)),vec3(.299,.587,.114)); }
     void main(){
-      vec2 uv=vUv; if(!gl_FrontFacing) uv.x=1.-uv.x;
+      vec2 uv=vUv;
       vec2 G=vec2(cols,floor(cols/asp));
       float k=cols/104.;
       vec2 cell=floor(uv*G);
@@ -132,40 +132,69 @@ async function init() {
       if(r>0.) c=px(uv);
       else if(r>-.09 && reveal>.001){ if(h21(cell+9.)<.35) discard; c=mix(red,cream,step(.45,h21(cell+4.))); }
 
-      if(!gl_FrontFacing) c=mix(red,c,.28);
+      c=mix(red,c,mix(depth,1.,reveal));
       c=mix(c,mix(red,c,.3),dim);
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`;
-  const rows = [[-64, 6], [-39, 10], [-13, 12], [13, 12], [39, 10], [64, 6]];
-  const cards = [], Z = new THREE.Vector3(0, 0, 1);
-  const W = .44, H = W * TH / TW;
-  let kImg = 0, kVid = 0;
-  rows.forEach(([lat, n], r) => {
-    const phi = THREE.MathUtils.degToRad(lat);
-    const isVid = (rows.length - 1 - r) % 2 === 1;
-    for (let j = 0; j < n; j++) {
-      const th = (j + (r % 2) * .5) / n * Math.PI * 2;
-      const si = isVid ? nImg + kVid++ % vlist.length : kImg++ % nImg;
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.ShaderMaterial({
-        uniforms: { map: { value: texs[si] }, crop: { value: si < nImg ? full : vlist[si - nImg] }, asp: { value: W / H }, dim: { value: 0 }, reveal: { value: 0 }, vid: { value: 0 }, cols: { value: 160 }, hit: { value: new THREE.Vector2(.5, .5) } },
-        vertexShader: vs, fragmentShader: fs, side: THREE.DoubleSide,
+  // đường số 8 (lemniscate), hai nhánh tách nhau theo z ở chỗ giao
+  const M = 1600, P = [], T = [], U = [], cum = [0];
+  const curve = t => {
+    const k = 1 + Math.sin(t) ** 2;
+    return new THREE.Vector3(1.75 * Math.cos(t) / k, 1.95 * Math.sin(t) * Math.cos(t) / k, .62 * Math.sin(t));
+  };
+  for (let i = 0; i <= M; i++) {
+    const t = i / M * Math.PI * 2;
+    P.push(curve(t));
+    T.push(curve(t + 1e-4).sub(curve(t - 1e-4)).normalize());
+    if (i) cum.push(cum[i - 1] + P[i].distanceTo(P[i - 1]));
+  }
+  const L = cum[M];
+  // khung không tự xoắn, rồi cộng đúng nửa vòng xoắn => Möbius
+  U.push(new THREE.Vector3().crossVectors(new THREE.Vector3(0, 0, 1), T[0]).normalize());
+  for (let i = 1; i <= M; i++) U.push(U[i - 1].clone().addScaledVector(T[i], -U[i - 1].dot(T[i])).normalize());
+  const hol = Math.atan2(new THREE.Vector3().crossVectors(U[0], U[M]).dot(T[0]), U[0].dot(U[M]));
+  for (let i = 0; i <= M; i++) U[i].applyAxisAngle(T[i], (Math.PI - hol) * cum[i] / L);
+
+  const cards = [], W = .345, H = W * TH / TW, GAP = .285;
+  const geo = new THREE.PlaneGeometry(W, H);
+  const per = Math.round(2 * L / .375);
+  [[GAP, false], [0, true], [-GAP, false]].forEach(([off, isVid], r) => {
+    for (let j = 0; j < per; j++) {
+      const si = isVid ? nImg + j % vlist.length : (j + r) % nImg;
+      const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+        uniforms: { map: { value: texs[si] }, crop: { value: si < nImg ? full : vlist[si - nImg] }, asp: { value: W / H }, dim: { value: 0 }, reveal: { value: 0 }, vid: { value: 0 }, cols: { value: 160 }, depth: { value: 1 }, hit: { value: new THREE.Vector2(.5, .5) } },
+        vertexShader: vs, fragmentShader: fs,
       }));
-      m.position.set(Math.cos(phi) * Math.sin(th), Math.sin(phi), Math.cos(phi) * Math.cos(th));
-      m.rotation.order = 'YXZ'; m.rotation.set(-phi, th, 0);
-      m.userData = { src: si };
+      m.userData = { src: si, off, u: j / per * 2 * L, f: 0 };
       ball.add(m); cards.push(m);
     }
   });
+  // đặt một card lên dải. u chạy 2 vòng: vòng đầu mặt trước, vòng sau mặt kia
+  const fx = new THREE.Vector3(), fy = new THREE.Vector3(), fz = new THREE.Vector3(), basis = new THREE.Matrix4();
+  function place(m, flow) {
+    let u = (m.userData.u + flow) % (2 * L);
+    const back = u >= L;
+    if (back) u -= L;
+    let lo = 0, hi = M;
+    while (hi - lo > 1) { const c = (lo + hi) >> 1; if (cum[c] > u) hi = c; else lo = c; }
+    const k = (u - cum[lo]) / (cum[hi] - cum[lo] || 1);
+    fx.lerpVectors(T[lo], T[hi], k).normalize();
+    fy.lerpVectors(U[lo], U[hi], k);
+    fy.addScaledVector(fx, -fy.dot(fx)).normalize();
+    if (back) fy.negate();
+    fz.crossVectors(fx, fy);
+    m.position.lerpVectors(P[lo], P[hi], k).addScaledVector(fy, m.userData.off).addScaledVector(fz, .006);
+    m.quaternion.setFromRotationMatrix(basis.makeBasis(fx, fy, fz));
+  }
 
-  let far = 5.4, dist = 5.4, inside = false, focus = null;
-  let vx = 0, vy = 0, rx = .12, ry = 0, drag = null;
-  const qT = new THREE.Quaternion();
+  let far = 5.4, dist = 5.4, inside = false, focus = null, flow = 0;
+  let vx = 0, vy = 0, rx = .28, ry = 0, drag = null;
   const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const pad2 = n => String(n).padStart(2, '0');
   function ui() {
     num.textContent = pad2(focus ? focus.userData.src + 1 : 0) + ' / ' + pad2(texs.length);
-    lab.textContent = focus || inside ? '[×] Đóng' : '[+] Vào trong';
+    lab.textContent = focus || inside ? '[×] Đóng' : '[+] Lại gần';
   }
   // bản nét: chỉ tải khi đang xem, đóng thì bỏ
   let hd = null;
@@ -200,17 +229,12 @@ async function init() {
   }
   function close() {
     dropHD();
-    if (focus) {
-      // trả góc xoay hiện tại về rx/ry để xoay tiếp không bị giật
-      const f = new THREE.Vector3(0, 0, 1).applyQuaternion(ball.quaternion.clone().invert());
-      ry = -Math.atan2(f.x, f.z); rx = Math.asin(THREE.MathUtils.clamp(f.y, -1, 1));
-    }
     focus = null; inside = false; ui();
   }
   function open(m) {
     dropHD(); loadHD(m);
     focus = m; inside = false; vx = vy = 0;
-    qT.copy(m.quaternion).invert(); ui();
+    ui();
   }
   btn.addEventListener('click', () => { if (focus || inside) close(); else { inside = true; ui(); } });
   addEventListener('keydown', e => { if (e.key === 'Escape' && (focus || inside)) close(); });
@@ -244,7 +268,9 @@ async function init() {
   function size() {
     const w = sec.clientWidth, h = sec.clientHeight;
     ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
-    far = 4.5 * Math.max(1, 1.02 / cam.aspect);
+    const tall = cam.aspect < .9;
+    ball.userData.roll = tall ? Math.PI / 2 : 0;
+    far = tall ? Math.max(6.4, 3.1 / cam.aspect) : Math.max(5.2, 8.6 / cam.aspect);
   }
   new ResizeObserver(size).observe(sec); size();
   dist = far;
@@ -299,39 +325,47 @@ async function init() {
   }
   let on = false, last = performance.now();
   const qR = new THREE.Quaternion(), eu = new THREE.Euler();
+  const tp = new THREE.Vector3(), tq = new THREE.Quaternion();
   function loop(t) {
     if (!on) return;
     const dt = Math.min(3, (t - last) / 16.7); last = t;
     const e = 1 - Math.pow(.92, dt);
-    if (focus) {
-      ball.quaternion.slerp(qT, e);
-    } else {
+    if (!focus) {
       if (!drag) {
         ry += vy * dt; rx += vx * dt;
         const f = Math.pow(.95, dt); vy *= f; vx *= f;
-        if (!reduce) ry += .0022 * dt;
+        if (!reduce) flow += .0016 * dt;
       }
       rx = THREE.MathUtils.clamp(rx, -1.25, 1.25);
-      qR.setFromEuler(eu.set(rx, ry, 0, 'XYZ'));
+      const sway = reduce ? 0 : Math.sin(t * .00028) * .42;
+      qR.setFromEuler(eu.set(rx, ry + sway, ball.userData.roll, 'XYZ'));
       ball.quaternion.slerp(qR, 1 - Math.pow(.8, dt));
     }
-    let to = far;
-    if (inside) to = .25;
-    if (focus) {
-      const t2 = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-      to = 1.16 + Math.max(H / (2 * t2 * .62), W / (2 * t2 * cam.aspect * .84));
-    }
-    cards.forEach(m => m.position.setLength(m.position.length() + ((m === focus ? 1.16 : 1) - m.position.length()) * e));
-    dist += (to - dist) * (1 - Math.pow(.94, dt));
+    dist += ((inside ? far * .5 : far) - dist) * (1 - Math.pow(.94, dt));
     cam.position.z = dist;
-    cam.fov += ((inside ? 72 : 36) - cam.fov) * e; cam.updateProjectionMatrix();
+    ball.updateMatrixWorld();
+    const t2 = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    const fit = Math.max(H / (2 * t2 * .62), W / (2 * t2 * cam.aspect * .84));
     cards.forEach(m => {
-      const U = m.material.uniforms, u = U.dim;
-      u.value += ((focus && m !== focus ? 1 : 0) - u.value) * e;
-      U.vid.value = U.map.value.isVideoTexture ? 1 : 0;
+      place(m, flow);
+      const d = m.userData, sel = m === focus;
+      d.f += ((sel ? 1 : 0) - d.f) * e;
+      if (d.f > .001) {
+        // tấm được chọn rời dải, bay ra trước camera
+        const s = d.f * d.f * (3 - 2 * d.f);
+        ball.worldToLocal(tp.set(0, 0, dist - fit));
+        tq.copy(ball.quaternion).invert();
+        m.position.lerp(tp, s);
+        m.quaternion.slerp(tq, s);
+      }
+      m.updateMatrixWorld();
+      const U_ = m.material.uniforms, u = U_.dim;
+      u.value += ((focus && !sel ? 1 : 0) - u.value) * e;
+      U_.vid.value = U_.map.value.isVideoTexture ? 1 : 0;
       density(m);
-      const rv = U.reveal;
-      rv.value = m === focus ? Math.min(1, rv.value + dt / (reduce ? 1 : 75)) : Math.max(0, rv.value - dt / 40);
+      U_.depth.value = THREE.MathUtils.clamp(.62 + wp.z * .3, .26, 1);
+      const rv = U_.reveal;
+      rv.value = sel ? Math.min(1, rv.value + dt / (reduce ? 1 : 75)) : Math.max(0, rv.value - dt / 40);
     });
     ren.render(scene, cam);
     drawLogo(t);
