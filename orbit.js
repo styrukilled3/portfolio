@@ -297,56 +297,135 @@ async function init() {
     ren.setViewport(0, 0, w, h);
     ren.autoClear = true;
   }
-  // đai chữ: tên từng hàng chạy quanh quả cầu, ngay trên hàng đó
-  const belts = [];
-  Promise.all([document.fonts.load('100px "Pinyon Script"'), document.fonts.load('400 100px Jost')]).catch(() => {}).then(() => {
-    const R = 1.035, dth = THREE.MathUtils.degToRad(7.2), CH = 96;
-    rows.forEach(([lat], r) => {
-      const isVid = (rows.length - 1 - r) % 2 === 1;
-      const [first, rest] = isVid ? ['V', 'isual motion'] : ['L', 'ogo'];
-      const phi = THREE.MathUtils.degToRad(lat + 12.4);
-      const ratio = 2 * Math.PI * Math.cos(phi) / dth;
-      const c = document.createElement('canvas');
-      c.height = CH; c.width = Math.min(8192, Math.round(CH * ratio));
-      const x = c.getContext('2d');
-      const fS = '96px "Pinyon Script"', fN = '400 62px Jost';
-      x.font = fS; const wS = x.measureText(first).width;
-      x.font = fN; const wN = x.measureText(rest).width;
-      const unit = wS + wN, n = Math.max(1, Math.floor(c.width / (unit + 120))), step = c.width / n;
-      x.fillStyle = x.strokeStyle = '#fff'; x.lineWidth = 2.5;
-      for (let i = 0; i < n; i++) {
-        const x0 = i * step + (step - unit) / 2;
-        x.font = fS; x.fillText(first, x0, 72);
-        x.font = fN; x.fillText(rest, x0 + wS, 72);
-        const gap = step - unit;
-        x.beginPath(); x.moveTo(x0 + unit + gap * .22, 56); x.lineTo(x0 + unit + gap * .78, 56); x.stroke();
+  // call sheet: mỗi lúc một hàng sáng, tên hàng là chữ chấm vỡ ra rồi ráp thành tên kế
+  const HOLD = 4200;
+  let act = 0, actAt = -1e9, lock = null, sheetOn = false, fontsOk = false, built = '';
+  Promise.all([document.fonts.load('100px "Pinyon Script"'), document.fonts.load('400 100px Jost')]).catch(() => {}).then(() => { fontsOk = true; });
+  const lc = document.createElement('canvas'), lx = lc.getContext('2d');
+  lc.setAttribute('aria-hidden', 'true');
+  lc.style.cssText = 'position:absolute;pointer-events:none;transition:opacity .5s;opacity:0';
+  sec.appendChild(lc);
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .5s;opacity:0';
+  svg.innerHTML = '<path fill="none" stroke="#f6e4cc"/><path fill="none" stroke="#f6e4cc" opacity=".5"/>';
+  sec.appendChild(svg);
+  const [boxP, lineP] = svg.children;
+  const pts = [];
+  let LW = 0, LH = 0, LX = 0, LY = 0, MY = 0, ax = 0, ay = 0;
+  function words(top) { return top % 2 ? ['Visual', 'motion'] : ['Logo']; }
+  function morph(w, h) {
+    const R = h / 2 / (far * Math.tan(THREE.MathUtils.degToRad(18)));
+    LX = w / 2 + R + Math.min(70, w * .04);
+    LW = w - LX - 12; LH = Math.min(340, h * .46); LY = h * .5 - LH / 2;
+    const d = Math.min(2, devicePixelRatio || 1);
+    if (lc.width !== Math.round(LW * d) || lc.height !== Math.round(LH * d)) {
+      lc.width = Math.round(LW * d); lc.height = Math.round(LH * d);
+      Object.assign(lc.style, { left: LX + 'px', top: LY + 'px', width: LW + 'px', height: LH + 'px' });
+    }
+    const lines = words(act);
+    const o = document.createElement('canvas'); o.width = Math.round(LW); o.height = Math.round(LH);
+    const x = o.getContext('2d', { willReadFrequently: true });
+    let fs = Math.min(108, h * .135);
+    const width = (t, f) => {
+      x.font = `${f * 1.35}px "Pinyon Script"`; const a = x.measureText(t[0]).width;
+      x.font = `400 ${f}px Jost`; return a + x.measureText(t.slice(1)).width;
+    };
+    x.font = `400 ${fs}px Jost`;
+    fs *= Math.min(1, (LW - 40) / Math.max(width('Visual', fs), width('motion', fs)));
+    x.fillStyle = '#fff';
+    const lh = fs * .98, y0 = LH / 2 - (lines.length - 1) * lh / 2 + fs * .2;
+    lines.forEach((t, i) => {
+      let px = 24;
+      if (i === 0) {
+        x.font = `${fs * 1.35}px "Pinyon Script"`; x.fillText(t[0], px, y0);
+        px += x.measureText(t[0]).width; t = t.slice(1);
       }
-      const t = new THREE.CanvasTexture(c);
-      t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
-      const mat = new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, side: THREE.DoubleSide,
-        uniforms: { map: { value: t }, off: { value: 0 }, op: { value: 0 } },
-        vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-        fragmentShader: `uniform sampler2D map; uniform float off, op; varying vec2 vUv;
-          void main(){
-            float a=texture2D(map,vec2(vUv.x+off,vUv.y)).a*op*(gl_FrontFacing?1.:.16);
-            if(a<.01) discard;
-            gl_FragColor=vec4(.965,.894,.8,a);
-          }`,
+      x.font = `400 ${fs}px Jost`; x.fillText(t, px, y0 + i * lh);
+    });
+    MY = y0 + (lines.length - 1) * lh + fs * .62;
+    const img = x.getImageData(0, 0, o.width, o.height).data, tg = [];
+    for (let j = 0; j < o.height; j += 2) for (let i = 0; i < o.width; i += 2)
+      if (img[(j * o.width + i) * 4 + 3] > 110) tg.push([i, j]);
+    tg.sort(() => Math.random() - .5);
+    while (pts.length < tg.length) {
+      const src = pts.length ? pts[Math.random() * pts.length | 0] : { x: LW * .3, y: LH / 2 };
+      pts.push({ x: src.x, y: src.y, vx: 0, vy: 0, tx: 0, ty: 0, on: true, a: 0, r: Math.random() });
+    }
+    pts.forEach((q, i) => {
+      q.on = i < tg.length;
+      q.fx = q.x; q.fy = q.y;
+      if (q.on) { q.tx = tg[i][0]; q.ty = tg[i][1]; } else { q.tx = q.x; q.ty = q.y; }
+      const an = Math.random() * 6.283, f = reduce ? 0 : 10 + Math.random() * Math.random() * 90;
+      q.vx = Math.cos(an) * f; q.vy = Math.sin(an) * f;
+    });
+  }
+  const cp = new THREE.Vector3(), cn = new THREE.Vector3();
+  function facing(m) {
+    m.getWorldPosition(cp); cn.copy(cp).normalize();
+    return cn.dot(cp.sub(cam.position).negate().normalize());
+  }
+  function scr(v, w, h) { v.project(cam); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; }
+  function runSheet(t, dt) {
+    const w = sec.clientWidth, h = sec.clientHeight;
+    sheetOn = !focus && !inside && w >= 900 && fontsOk;
+    lc.style.opacity = svg.style.opacity = sheetOn ? 1 : 0;
+    if (!sheetOn) return;
+    let changed = false;
+    if (t - actAt > HOLD) {
+      if (actAt > 0) act = (act + 1) % rows.length;
+      actAt = t; lock = null; changed = true;
+    }
+    const key = w + 'x' + h;
+    if (changed || key !== built) { built = key; morph(w, h); }
+    const row = rows.length - 1 - act;
+    if (!lock || facing(lock) < .35) {
+      let best = null, bs = -9;
+      cards.forEach(m => {
+        if (m.userData.row !== row) return;
+        let v = facing(m); if (v < .5) v -= 2;
+        m.getWorldPosition(cp); v += cp.x * .7;
+        if (v > bs) { bs = v; best = m; }
       });
-      const geo = new THREE.SphereGeometry(R, 128, 4, 0, Math.PI * 2, Math.PI / 2 - phi - dth / 2, dth);
-      const m = new THREE.Mesh(geo, mat);
-      m.renderOrder = 2;
-      ball.add(m);
-      belts.push({ u: mat.uniforms, dir: isVid ? -1 : 1, len: n });
+      lock = best;
+    }
+    const [cx, cy] = scr(lock.getWorldPosition(cp), w, h);
+    const k = 1 - Math.pow(.84, dt);
+    if (!ax) { ax = cx; ay = cy; }
+    ax += (cx - ax) * k; ay += (cy - ay) * k;
+    const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => {
+      const q = scr(lock.localToWorld(cp.set(x * W / 2, y * H / 2, 0)), w, h);
+      return [q[0] + ax - cx, q[1] + ay - cy];
     });
-  });
-  function runBelts(dt, e) {
-    const show = focus || inside ? 0 : 1;
-    belts.forEach(o => {
-      if (!reduce) o.u.off.value = (o.u.off.value + o.dir * (.00022 + Math.abs(vy) * .012) * dt) % 1;
-      o.u.op.value += (show - o.u.op.value) * e;
+    let d = '';
+    const f = n => n.toFixed(1);
+    c.forEach((q, i) => {
+      const a = c[(i + 3) % 4], b = c[(i + 1) % 4], s_ = .22;
+      d += `M${f(q[0] + (a[0] - q[0]) * s_)} ${f(q[1] + (a[1] - q[1]) * s_)}L${f(q[0])} ${f(q[1])}L${f(q[0] + (b[0] - q[0]) * s_)} ${f(q[1] + (b[1] - q[1]) * s_)}`;
     });
+    boxP.setAttribute('d', d);
+    lineP.setAttribute('d', `M${f(ax)} ${f(ay)}L${f(LX - 12)} ${f(h / 2)}L${f(LX + 12)} ${f(h / 2)}`);
+    const dpr = lc.width / LW;
+    lx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    lx.clearRect(0, 0, LW, LH);
+    lx.fillStyle = '#f6e4cc';
+    for (const q of pts) {
+      let p = Math.min(1, Math.max(0, ((t - actAt) / 1100 - q.r * .3) / .7));
+      p = p * p * (3 - 2 * p);
+      const burst = Math.sin(Math.PI * p);
+      q.x = q.fx + (q.tx - q.fx) * p + q.vx * burst;
+      q.y = q.fy + (q.ty - q.fy) * p + q.vy * burst;
+      q.a = q.on ? Math.min(1, q.a + .08 * dt) : 1 - p;
+      if (q.a < .03) continue;
+      lx.globalAlpha = q.a * (.7 + q.r * .3);
+      lx.fillRect(q.x, q.y, 1.5, 1.5);
+    }
+    lx.globalAlpha = .65;
+    lx.font = '11px Consolas, "SF Mono", Menlo, monospace';
+    lx.fillText(pad2(act + 1) + ' / ' + pad2(rows.length), 26, MY);
+    lx.fillRect(92, MY - 4, 90 * Math.min(1, (t - actAt) / HOLD), 1);
+    lx.globalAlpha = 1;
   }
   let on = false, last = performance.now();
   const qR = new THREE.Quaternion(), eu = new THREE.Euler();
@@ -378,14 +457,14 @@ async function init() {
     cam.fov += ((inside ? 72 : 36) - cam.fov) * e; cam.updateProjectionMatrix();
     cards.forEach(m => {
       const U = m.material.uniforms, u = U.dim;
-      u.value += ((focus && m !== focus ? 1 : 0) - u.value) * e;
+      u.value += ((focus ? (m !== focus ? 1 : 0) : (sheetOn && m.userData.row !== rows.length - 1 - act ? 1 : 0)) - u.value) * e;
       U.vid.value = U.map.value.isVideoTexture ? 1 : 0;
       density(m);
       const rv = U.reveal;
       rv.value = m === focus ? Math.min(1, rv.value + dt / (reduce ? 1 : 75)) : Math.max(0, rv.value - dt / 40);
     });
-    runBelts(dt, e);
     ren.render(scene, cam);
+    runSheet(t, dt);
     drawLogo(t);
     requestAnimationFrame(loop);
   }
