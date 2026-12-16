@@ -1,0 +1,204 @@
+// Slide 3: quả cầu ghép từ card. Kéo để xoay, bấm card để xem, nút + để vào trong.
+import * as THREE from 'three';
+
+// Có hình dự án thì bỏ đường dẫn vào đây, ví dụ ['work/01.jpg','work/02.jpg'].
+// Để trống: card lấy tạm khung hình từ video mặt + card chữ.
+const IMAGES = [];
+
+const sec = document.getElementById('orbit');
+const cv = document.getElementById('orbitcv');
+const num = document.getElementById('orbitnum');
+const btn = document.getElementById('orbitbtn');
+const lab = document.getElementById('orbitlab');
+
+const TW = 512, TH = 384;
+const RED = '#ab2804', CREAM = '#f6e4cc';
+function mk() { const c = document.createElement('canvas'); c.width = TW; c.height = TH; return [c, c.getContext('2d')]; }
+function cover(x, src, sw, sh, zoom, fx, fy) {
+  let w = Math.min(sw, sh * TW / TH) / zoom, h = w * TH / TW;
+  x.drawImage(src, (sw - w) * fx, (sh - h) * fy, w, h, 0, 0, TW, TH);
+}
+function textCard(word, i) {
+  const [c, x] = mk(), inv = i % 2;
+  x.fillStyle = inv ? '#7f1c02' : CREAM; x.fillRect(0, 0, TW, TH);
+  x.fillStyle = inv ? CREAM : RED;
+  x.font = '190px "Pinyon Script",cursive';
+  const a = word[0], aw = x.measureText(a).width;
+  x.font = '400 112px Jost,sans-serif';
+  const bw = x.measureText(word.slice(1)).width, x0 = (TW - aw - bw) / 2;
+  x.fillText(word.slice(1), x0 + aw, 240);
+  x.font = '190px "Pinyon Script",cursive'; x.fillText(a, x0, 240);
+  return c;
+}
+async function load(list) {
+  const im = await Promise.all(list.map(async s => {
+    const i = new Image(); i.src = s;
+    try { await i.decode(); } catch { return null; }
+    const [c, x] = mk(); cover(x, i, i.naturalWidth, i.naturalHeight, 1, .5, .5); return c;
+  }));
+  return im.filter(Boolean);
+}
+async function sources() {
+  if (IMAGES.length) {
+    const ok = await load(IMAGES);
+    if (ok.length) return ok;
+  }
+  await Promise.all([document.fonts.load('190px "Pinyon Script"'), document.fonts.load('400 112px Jost')]).catch(() => {});
+  const words = ['Poster', 'Motion', 'Brand', 'Logo', 'Web', 'Styru'].map(textCard);
+  const fr = await load([1,2,3,4,5,6].map(n => `work/tam-${n}.jpg`)), out = [];
+  words.forEach((w, i) => { if (fr[i]) out.push(fr[i]); out.push(w); });
+  return out;
+}
+
+async function init() {
+  const srcs = await sources();
+  const ren = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+  ren.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(36, 1, .02, 30);
+  const ball = new THREE.Group(); scene.add(ball);
+  const texs = srcs.map(c => {
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  });
+  const vs = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+  const fs = `uniform sampler2D map; uniform float asp, dim; varying vec2 vUv;
+    void main(){
+      vec2 p=(vUv-.5)*vec2(asp,1.), b=vec2(asp,1.)*.5-.085;
+      float d=length(max(abs(p)-b,0.))-.085;
+      float a=1.-smoothstep(-fwidth(d),fwidth(d),d);
+      if(a<.01) discard;
+      vec2 uv=vUv; if(!gl_FrontFacing) uv.x=1.-uv.x;
+      vec3 c=texture2D(map,uv).rgb;
+      if(!gl_FrontFacing) c*=.32;
+      c=mix(c,c*.45,dim);
+      gl_FragColor=vec4(c,a);
+      #include <colorspace_fragment>
+    }`;
+  const rows = [[-64, 6], [-39, 10], [-13, 12], [13, 12], [39, 10], [64, 6]];
+  const cards = [], Z = new THREE.Vector3(0, 0, 1);
+  const W = .44, H = W * TH / TW;
+  let k = 0;
+  rows.forEach(([lat, n], r) => {
+    const phi = THREE.MathUtils.degToRad(lat);
+    for (let j = 0; j < n; j++, k++) {
+      const th = (j + (r % 2) * .5) / n * Math.PI * 2;
+      const si = (k + r) % texs.length;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.ShaderMaterial({
+        uniforms: { map: { value: texs[si] }, asp: { value: W / H }, dim: { value: 0 } },
+        vertexShader: vs, fragmentShader: fs, side: THREE.DoubleSide, transparent: true,
+      }));
+      m.position.set(Math.cos(phi) * Math.sin(th), Math.sin(phi), Math.cos(phi) * Math.cos(th));
+      m.rotation.order = 'YXZ'; m.rotation.set(-phi, th, 0);
+      m.userData = { src: si };
+      ball.add(m); cards.push(m);
+    }
+  });
+
+  let far = 5.4, dist = 5.4, inside = false, focus = null;
+  let vx = 0, vy = 0, rx = .12, ry = 0, drag = null;
+  const qT = new THREE.Quaternion();
+  const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const pad2 = n => String(n).padStart(2, '0');
+  function ui() {
+    num.textContent = pad2(focus ? focus.userData.src + 1 : 0) + ' / ' + pad2(texs.length);
+    btn.classList.toggle('x', !!(focus || inside));
+    lab.textContent = focus || inside ? 'Đóng' : 'Vào trong';
+  }
+  function close() {
+    if (focus) {
+      // trả góc xoay hiện tại về rx/ry để xoay tiếp không bị giật
+      const f = new THREE.Vector3(0, 0, 1).applyQuaternion(ball.quaternion.clone().invert());
+      ry = -Math.atan2(f.x, f.z); rx = Math.asin(THREE.MathUtils.clamp(f.y, -1, 1));
+    }
+    focus = null; inside = false; ui();
+  }
+  function open(m) {
+    focus = m; inside = false; vx = vy = 0;
+    qT.copy(m.quaternion).invert(); ui();
+  }
+  btn.addEventListener('click', () => { if (focus || inside) close(); else { inside = true; ui(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && (focus || inside)) close(); });
+
+  const ray = new THREE.Raycaster();
+  cv.addEventListener('pointerdown', e => {
+    drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false };
+    cv.setPointerCapture(e.pointerId);
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) drag.moved = true;
+    if (!drag.moved) return;
+    if (focus) close();
+    const s = (inside ? 2.2 : 4.2) / cv.clientHeight;
+    vy = dx * s; vx = dy * s; ry += vy; rx += vx;
+  });
+  cv.addEventListener('pointercancel', () => { drag = null; });
+  cv.addEventListener('pointerup', e => {
+    const d = drag; drag = null;
+    if (!d || d.moved) return;
+    if (focus) { close(); return; }
+    const b = cv.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1), cam);
+    const hit = ray.intersectObjects(cards)[0];
+    if (hit) open(hit.object);
+  });
+
+  function size() {
+    const w = sec.clientWidth, h = sec.clientHeight;
+    ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    far = 4.5 * Math.max(1, 1.02 / cam.aspect);
+  }
+  new ResizeObserver(size).observe(sec); size();
+  dist = far;
+
+  let on = false, last = performance.now();
+  const qR = new THREE.Quaternion(), eu = new THREE.Euler();
+  function loop(t) {
+    if (!on) return;
+    const dt = Math.min(3, (t - last) / 16.7); last = t;
+    const e = 1 - Math.pow(.92, dt);
+    if (focus) {
+      ball.quaternion.slerp(qT, e);
+    } else {
+      if (!drag) {
+        ry += vy * dt; rx += vx * dt;
+        const f = Math.pow(.95, dt); vy *= f; vx *= f;
+        if (!reduce) ry += .0022 * dt;
+      }
+      rx = THREE.MathUtils.clamp(rx, -1.25, 1.25);
+      qR.setFromEuler(eu.set(rx, ry, 0, 'XYZ'));
+      ball.quaternion.slerp(qR, 1 - Math.pow(.8, dt));
+    }
+    let to = far;
+    if (inside) to = .25;
+    if (focus) {
+      const t2 = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+      to = 1.16 + Math.max(H / (2 * t2 * .62), W / (2 * t2 * cam.aspect * .84));
+    }
+    cards.forEach(m => m.position.setLength(m.position.length() + ((m === focus ? 1.16 : 1) - m.position.length()) * e));
+    dist += (to - dist) * (1 - Math.pow(.94, dt));
+    cam.position.z = dist;
+    cam.fov += ((inside ? 72 : 36) - cam.fov) * e; cam.updateProjectionMatrix();
+    cards.forEach(m => {
+      const u = m.material.uniforms.dim;
+      u.value += ((focus && m !== focus ? 1 : 0) - u.value) * e;
+    });
+    ren.render(scene, cam);
+    requestAnimationFrame(loop);
+  }
+  new IntersectionObserver(es => {
+    const v = es[0].isIntersecting;
+    if (v && !on) { on = true; last = performance.now(); requestAnimationFrame(loop); }
+    on = v;
+  }).observe(sec);
+  ui();
+}
+
+// chỉ dựng khi sắp cuộn tới
+const pre = new IntersectionObserver(es => {
+  if (es[0].isIntersecting) { pre.disconnect(); init(); }
+}, { rootMargin: '600px' });
+pre.observe(sec);
