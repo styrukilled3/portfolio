@@ -44,23 +44,23 @@ const post = new THREE.ShaderMaterial({
     uniform sampler2D uScene, uTrail; uniform vec2 uRes; uniform float uDpr, uTime;
     varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float b2(vec2 a){ a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
+    float b8(vec2 a){ return b2(.25 * a) * .0625 + b2(.5 * a) * .25 + b2(a); }
     void main(){
-      float t = smoothstep(.05, .75, texture2D(uTrail, vUv).r);
-      vec2 cell = floor(gl_FragCoord.xy / (2.5 * uDpr));
+      float t = smoothstep(.04, .7, texture2D(uTrail, vUv).r);
+      float cs = 3. * uDpr;
+      vec2 cell = floor(gl_FragCoord.xy / cs);
       float tick = floor(uTime * 5.);
-      vec2 jit = (vec2(h(cell + tick * .37), h(cell.yx + 9.1 + tick * .21)) - .5) * t * 90. * uDpr / uRes;
-      vec4 base = texture2D(uScene, vUv);
-      vec4 moved = texture2D(uScene, vUv + jit);
-      gl_FragColor = vec4(base.rgb / max(base.a, .0001), 1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-      vec4 solid = vec4(gl_FragColor.rgb * base.a, base.a);
-      float lum = dot(clamp(moved.rgb, 0., 1.), vec3(.299, .587, .114));
-      vec2 f = fract(gl_FragCoord.xy / (2.5 * uDpr)) - .5;
-      float dotShape = step(max(abs(f.x), abs(f.y)), .38);
-      float on = step(h(cell + 3.3), moved.a * (.3 + lum * 1.3)) * dotShape;
-      vec4 grain = vec4(vec3(.965, .894, .8) * on, on);
-      gl_FragColor = mix(solid, grain, smoothstep(.06, .45, t));
+      vec2 jit = (vec2(h(cell + tick * .37), h(cell.yx + 9.1 + tick * .21)) - .5) * t * 120. * uDpr / uRes;
+      vec4 s = texture2D(uScene, (cell + .5) * cs / uRes + jit);
+      vec3 c = s.rgb / max(s.a, .0001);
+      float lum = dot(c, vec3(.299, .587, .114));
+      lum = pow(lum / (lum + .32), 1.35);
+      float dens = s.a * clamp(.16 + lum * 1.12, 0., 1.);
+      float th = mix(b8(cell) + .004, h(cell + 3.3), smoothstep(.05, .5, t));
+      vec2 f = fract(gl_FragCoord.xy / cs) - .5;
+      float on = step(.002, dens) * step(th, dens) * step(max(abs(f.x), abs(f.y)), .41);
+      gl_FragColor = vec4(vec3(.965, .894, .8) * on, on);
     }`
 });
 const postScene = new THREE.Scene();
