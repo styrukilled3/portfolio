@@ -35,12 +35,19 @@ nav .links a{opacity:.65;transition:opacity .2s}nav .links a:hover{opacity:1}
 /* hero */
 #hero{position:relative;height:100vh;min-height:560px;overflow:hidden}
 #hero video{-webkit-mask-image:linear-gradient(transparent,#000 16%);mask-image:linear-gradient(transparent,#000 16%);position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:left center;will-change:transform,opacity}
-#hero .copy{position:absolute;left:50%;right:var(--pad);top:50%;transform:translateY(-52%)}
+#hero .copy{position:absolute;left:50%;right:var(--pad);top:36%;transform:translateY(-50%)}
 #hero h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #hd{display:block;width:100%;height:0;touch-action:pan-y}
 #hero .sub{position:absolute;left:50%;bottom:calc(var(--pad)*2.4);max-width:30vw;font-size:clamp(12px,1vw,19px);line-height:1.55}
 #hero .foot{position:absolute;left:50%;right:var(--pad);bottom:var(--pad);border-top:1px solid rgba(246,228,204,.55);padding-top:14px;display:flex;justify-content:space-between}
 #hero .tl{position:absolute;left:50%;right:var(--pad);top:calc(var(--pad)*1.9);display:flex;justify-content:space-between}
+
+#hero .info{position:absolute;left:50%;right:var(--pad);bottom:var(--pad);margin:0}
+#hero .info div{display:grid;grid-template-columns:6.5em 1fr;gap:1em;padding:.85em 0;border-top:1px solid rgba(246,228,204,.55)}
+#hero .info div:last-child{border-bottom:1px solid rgba(246,228,204,.55)}
+#hero .info dt{opacity:.6}
+#hero .info dd{margin:0;overflow-wrap:anywhere}
+#hero .info a{text-transform:none;border-bottom:1px solid currentColor}
 
 /* marquee */
 .marq{border-top:1px solid rgba(246,228,204,.55);border-bottom:1px solid rgba(246,228,204,.55);overflow:hidden;white-space:nowrap;padding:14px 0}
@@ -60,7 +67,7 @@ section{padding:calc(var(--pad)*2.4) var(--pad)}
 .row .m:first-child{align-self:start}
 
 /* about */
-p.t{font-family:var(--cond);font-variation-settings:'wdth' 75,'wght' 700;font-weight:700;text-transform:uppercase;font-size:clamp(34px,5.6vw,112px);line-height:.95;letter-spacing:-.02em;margin:0;max-width:92vw}
+p.t{font-family:var(--cond);font-variation-settings:'wdth' 75,'wght' 700;font-weight:700;text-transform:uppercase;font-size:clamp(34px,5.6vw,112px);line-height:1.1;letter-spacing:-.02em;margin:0;max-width:92vw}
 p.t .w{display:inline-block;opacity:.18;translate:0 .14em;transition:opacity .5s,translate .6s cubic-bezier(.2,.7,.2,1)}
 p.t .w.on{opacity:1;translate:0 0}
 .row h3,.step h3{translate:0 45%;clip-path:inset(-8% 0 105% 0);transition:translate .9s cubic-bezier(.2,.7,.2,1),clip-path .9s cubic-bezier(.2,.7,.2,1),transform .35s}
@@ -72,7 +79,7 @@ p.t .w.on{opacity:1;translate:0 0}
 #cur.big{width:64px;height:64px;margin:-32px 0 0 -32px;background:rgba(246,228,204,.12)}
 @media(pointer:coarse){#cur{display:none}}
 #statement{min-height:80vh;display:flex;flex-direction:column;justify-content:center}
-#statement p.t{font-size:clamp(40px,8.2vw,170px);line-height:.9;max-width:96vw}
+#statement p.t{font-size:clamp(38px,7vw,146px);line-height:1.08;max-width:96vw}
 .step{display:grid;grid-template-columns:8vw 1fr 30vw;gap:2vw;align-items:start;border-top:1px solid rgba(246,228,204,.55);padding:2.2vw 0}
 .step:last-child{border-bottom:1px solid rgba(246,228,204,.55)}
 .step h3{font-size:clamp(44px,7vw,140px)}
@@ -92,8 +99,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
 @media(max-width:800px){
  .step{grid-template-columns:10vw 1fr}.step p{grid-column:2}
  #hero video{object-position:20% center;opacity:.55}
- #hero .copy,#hero .sub,#hero .foot,#hero .tl{left:var(--pad)}
- #hero .sub{max-width:80vw;bottom:calc(var(--pad)*3.4)}
+ #hero .copy,#hero .info,#hero .tl{left:var(--pad)}
  .row{grid-template-columns:8vw 1fr}
  .row .m:nth-child(3),.row .m:last-child{display:none}
  .stats{grid-template-columns:1fr 1fr}
@@ -117,46 +123,51 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
   <video src="slide-16x9-v4.mp4" poster="slide-16x9-v4-poster.png" autoplay muted loop playsinline></video>
   <div class="tl m"><div>(01)<b>Graphic · Motion · Brand</b></div><div>(02)<b>Based in Vietnam</b></div></div>
   <div class="copy"><h1>STYRU</h1><canvas id="hd" aria-hidden="true"></canvas></div>
-  <p class="sub">Hi, I'm STYRU. I turn quiet ideas into loud pictures: graphic, motion, brand. Made on purpose, never made safe.</p>
-  <div class="foot m"><div>Selected work<b>04 projects</b></div><div>Years in design<b>05+</b></div><div>Scroll<b>↓</b></div></div>
+  <dl class="info m">
+    <div><dt>Tên</dt><dd>Đang cập nhật</dd></div>
+    <div><dt>IG</dt><dd>Đang cập nhật</dd></div>
+    <div><dt>Mail</dt><dd><a href="mailto:styrukilled3@gmail.com">styrukilled3@gmail.com</a></dd></div>
+    <div><dt>Làm</dt><dd>Graphic · Motion · Brand</dd></div>
+    <div><dt>Ở</dt><dd>Việt Nam</dd></div>
+  </dl>
 </header>
 
 <div class="marq m"><div id="mq"></div></div>
 
 <section id="statement">
   <div class="head m rv"><div>(01)<b>Statement</b></div></div>
-  <p class="t" id="st">Design is not decoration. It is a decision, made loud enough to be remembered.</p>
+  <p class="t" id="st">Mình thích làm mấy thứ mà bạn lướt qua rồi, vẫn phải kéo ngược lên xem lại.</p>
 </section>
 
 <section id="work">
-  <div class="head m rv"><div>(02)<b>Selected work</b></div><div style="text-align:right">2021 — 2026<b>04 projects</b></div></div>
-  <a class="row rv" href="#"><div class="m">01</div><h3 class="big">Project One</h3><div class="m">Brand identity<b>Logo · System</b></div><div class="m">2026</div></a>
-  <a class="row rv" href="#"><div class="m">02</div><h3 class="big">Project Two</h3><div class="m">Motion<b>After Effects</b></div><div class="m">2025</div></a>
-  <a class="row rv" href="#"><div class="m">03</div><h3 class="big">Project Three</h3><div class="m">Poster series<b>Print</b></div><div class="m">2025</div></a>
-  <a class="row rv" href="#"><div class="m">04</div><h3 class="big">Project Four</h3><div class="m">Web<b>Design · Code</b></div><div class="m">2024</div></a>
+  <div class="head m rv"><div>(02)<b>Selected work</b></div><div style="text-align:right">Đang dọn<b>lên sớm thôi</b></div></div>
+  <a class="row rv" href="#"><div class="m">01</div><h3 class="big">Project One</h3><div class="m">Brand identity<b>Logo · System</b></div><div class="m">Soon</div></a>
+  <a class="row rv" href="#"><div class="m">02</div><h3 class="big">Project Two</h3><div class="m">Motion<b>After Effects</b></div><div class="m">Soon</div></a>
+  <a class="row rv" href="#"><div class="m">03</div><h3 class="big">Project Three</h3><div class="m">Poster series<b>Print</b></div><div class="m">Soon</div></a>
+  <a class="row rv" href="#"><div class="m">04</div><h3 class="big">Project Four</h3><div class="m">Web<b>Design · Code</b></div><div class="m">Soon</div></a>
 </section>
 
 <section id="process">
-  <div class="head m rv"><div>(03)<b>Process</b></div><div style="text-align:right">Four steps<b>no shortcuts</b></div></div>
-  <div class="step rv"><div class="m">01</div><h3 class="big">Listen</h3><p>Hiểu bài toán, người xem và thứ cần được nhớ trước khi vẽ nét đầu tiên.</p></div>
-  <div class="step rv"><div class="m">02</div><h3 class="big">Sketch</h3><p>Phác thật nhiều hướng, bỏ hướng an toàn, giữ hướng làm mình hơi sợ.</p></div>
-  <div class="step rv"><div class="m">03</div><h3 class="big">Build</h3><p>Dựng thiết kế, motion và hệ thống hoàn chỉnh. Từng chi tiết có lý do.</p></div>
-  <div class="step rv"><div class="m">04</div><h3 class="big">Refine</h3><p>Gọt, thử, chỉnh cho đến khi không còn gì thừa. Rồi bàn giao.</p></div>
+  <div class="head m rv"><div>(03)<b>Cách mình làm</b></div><div style="text-align:right">Bốn bước<b>không có gì bí mật</b></div></div>
+  <div class="step rv"><div class="m">01</div><h3 class="big">Talk</h3><p>Bạn kể mình nghe: bán gì, cho ai, và ghét cái gì. Thường thì phần ghét giúp mình nhiều nhất.</p></div>
+  <div class="step rv"><div class="m">02</div><h3 class="big">Dig</h3><p>Mình đi lục ref, phác thử, rồi gửi bạn hai ba hướng đáng làm. Chốt hướng ở đây thì đỡ phải sửa mười vòng về sau.</p></div>
+  <div class="step rv"><div class="m">03</div><h3 class="big">Make</h3><p>Ngồi làm thật. Bạn được xem từ lúc nó còn xấu, lệch chỗ nào mình bẻ lại sớm chỗ đó.</p></div>
+  <div class="step rv"><div class="m">04</div><h3 class="big">Ship</h3><p>Gọt cho sạch rồi giao. File gọn, đặt tên đàng hoàng, không có cái nào tên final_v7_thiệt.</p></div>
 </section>
 
 <section id="about">
-  <div class="head m rv"><div>(04)<b>About</b></div></div>
-  <p class="t" id="at">Mình là STYRU. Làm thiết kế đồ hoạ và motion, thích những thứ đậm, thẳng và có chủ đích. Không làm cho đẹp an toàn, làm cho người ta nhớ.</p>
+  <div class="head m rv"><div>(04)<b>Về mình</b></div></div>
+  <p class="t" id="at">Mình là Styru. Làm graphic, motion, và mấy thứ nằm lưng chừng giữa hai cái đó. Thấy cái gì hay là lưu, thấy cái gì chán là ngứa tay muốn sửa.</p>
   <div class="stats m rv">
-    <div><span class="n" data-c="4" data-p="2">04</span>Projects<b>Selected</b></div>
-    <div><span class="n" data-c="5" data-p="2" data-s="+">05+</span>Years<b>In design</b></div>
-    <div><span class="n">AE</span>Motion<b>After Effects</b></div>
-    <div><span class="n">PS·AI</span>Design<b>Photoshop · Illustrator</b></div>
+    <div><span class="n">01</span>Graphic<b>Poster, social, key visual</b></div>
+    <div><span class="n">02</span>Motion<b>Chữ và hình biết chạy</b></div>
+    <div><span class="n">03</span>Brand<b>Logo và cả bộ đi kèm</b></div>
+    <div><span class="n">04</span>Web<b>Như trang bạn đang xem</b></div>
   </div>
 </section>
 
 <section id="contact">
-  <div class="head m rv"><div>(05)<b>Contact</b></div><div style="text-align:right">Available<b>for projects</b></div></div>
+  <div class="head m rv"><div>(05)<b>Contact</b></div><div style="text-align:right">Có việc hay?<b>nhắn mình</b></div></div>
   <a class="mail rv" href="mailto:styrukilled3@gmail.com" aria-label="Say hello — email"><canvas id="ct" aria-hidden="true"></canvas></a>
   <footer class="m"><div>STYRU<b>© 2026</b></div><div style="text-align:right">Back to top<b><a href="#intro">↑</a></b></div></footer>
 </section>
