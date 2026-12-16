@@ -29,9 +29,15 @@ cam.position.z = 2000;
 
 // lớp hậu kỳ: logo render vào target, vệt chuột quyết định chỗ nào biến thành hạt
 const rt = new THREE.WebGLRenderTarget(2, 2, { samples: 4, type: THREE.HalfFloatType });
-const trail = document.createElement('canvas');
-const tctx = trail.getContext('2d');
-let trailTex = new THREE.CanvasTexture(trail);
+let TW = 320, TH = 180, heat = new Float32Array(TW * TH), bytes = new Uint8Array(TW * TH);
+function makeTrailTex() {
+  const t = new THREE.DataTexture(bytes, TW, TH, THREE.RedFormat, THREE.UnsignedByteType);
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.unpackAlignment = 1;
+  t.needsUpdate = true;
+  return t;
+}
+let trailTex = makeTrailTex();
 const post = new THREE.ShaderMaterial({
   transparent: true, depthTest: false, depthWrite: false,
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -46,20 +52,28 @@ const post = new THREE.ShaderMaterial({
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float b2(vec2 a){ a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
     float b8(vec2 a){ return b2(.25 * a) * .0625 + b2(.5 * a) * .25 + b2(a); }
+    float L(vec2 uv){
+      vec4 q = texture2D(uScene, uv);
+      float l = dot(q.rgb / max(q.a, .0001), vec3(.299, .587, .114));
+      return l / (l + .32) * q.a;
+    }
     void main(){
-      float t = smoothstep(.04, .7, texture2D(uTrail, vUv).r);
-      float cs = 3. * uDpr;
+      float t = texture2D(uTrail, vec2(vUv.x, 1. - vUv.y)).r;
+      t = t * t * (3. - 2. * t);
+      float cs = 2. * uDpr;
       vec2 cell = floor(gl_FragCoord.xy / cs);
-      float tick = floor(uTime * 5.);
-      vec2 jit = (vec2(h(cell + tick * .37), h(cell.yx + 9.1 + tick * .21)) - .5) * t * 120. * uDpr / uRes;
-      vec4 s = texture2D(uScene, (cell + .5) * cs / uRes + jit);
-      vec3 c = s.rgb / max(s.a, .0001);
-      float lum = dot(c, vec3(.299, .587, .114));
-      lum = pow(lum / (lum + .32), 1.35);
-      float dens = s.a * clamp(.16 + lum * 1.12, 0., 1.);
-      float th = mix(b8(cell) + .004, h(cell + 3.3), smoothstep(.05, .5, t));
+      // độ lệch cố định theo ô: t giảm dần thì chấm bò về đúng chỗ, không nhảy
+      vec2 jit = (vec2(h(cell), h(cell.yx + 9.1)) - .5) * t * 130. * uDpr / uRes;
+      vec2 uv = (cell + .5) * cs / uRes + jit;
+      float a = texture2D(uScene, uv).a;
+      vec2 e = 2.5 * cs / uRes;
+      float l = L(uv);
+      float avg = (L(uv + vec2(e.x, 0.)) + L(uv - vec2(e.x, 0.)) + L(uv + vec2(0., e.y)) + L(uv - vec2(0., e.y))) * .25;
+      float lum = pow(clamp(l + (l - avg) * 1.7, 0., 1.), 1.3);
+      float dens = a * clamp(.13 + lum * 1.15, 0., 1.);
+      float th = mix(b8(cell) + .004, h(cell + 3.3), smoothstep(.02, .35, t));
       vec2 f = fract(gl_FragCoord.xy / cs) - .5;
-      float on = step(.002, dens) * step(th, dens) * step(max(abs(f.x), abs(f.y)), .41);
+      float on = step(.002, dens) * step(th, dens) * step(max(abs(f.x), abs(f.y)), .42);
       gl_FragColor = vec4(vec3(.965, .894, .8) * on, on);
     }`
 });
@@ -74,9 +88,10 @@ function size() {
   const d = r.getPixelRatio();
   rt.setSize(W * d, H * d);
   post.uniforms.uRes.value.set(W * d, H * d);
-  trail.width = 320; trail.height = Math.max(2, Math.round(320 * H / W));
+  TH = Math.max(2, Math.round(TW * H / W));
+  heat = new Float32Array(TW * TH); bytes = new Uint8Array(TW * TH);
   trailTex.dispose();
-  trailTex = new THREE.CanvasTexture(trail);
+  trailTex = makeTrailTex();
   post.uniforms.uTrail.value = trailTex;
   cam.left = -W / 2; cam.right = W / 2; cam.top = H / 2; cam.bottom = -H / 2;
   cam.updateProjectionMatrix();
@@ -168,28 +183,27 @@ addEventListener('pointermove', (e) => {
 }, { passive: true });
 
 function paintTrail(dt) {
-  const w = trail.width, h = trail.height;
-  tctx.globalCompositeOperation = 'source-over';
-  tctx.fillStyle = `rgba(0,0,0,${0.035 * dt})`;
-  tctx.fillRect(0, 0, w, h);
+  const fade = dt / (60 * 4.5); // khoảng 4,5 giây để lành hẳn
+  for (let i = 0; i < heat.length; i++) if (heat[i] > 0) heat[i] = Math.max(0, heat[i] - fade);
   if (mouse && prev && !calm) {
-    const x1 = mouse.x * w, y1 = mouse.y * h, x0 = prev.x * w, y0 = prev.y * h;
+    const x1 = mouse.x * TW, y1 = mouse.y * TH, x0 = prev.x * TW, y0 = prev.y * TH;
     const dist = Math.hypot(x1 - x0, y1 - y0);
-    if (dist > 0.3 && dist < w) {
-      tctx.globalCompositeOperation = 'lighter';
-      const n = Math.ceil(dist / 4), R = w * 0.055;
-      const a = Math.min(0.5, 0.12 + dist * 0.02) / Math.sqrt(n);
-      for (let i = 1; i <= n; i++) {
-        const x = x0 + (x1 - x0) * i / n, y = y0 + (y1 - y0) * i / n;
-        const gr = tctx.createRadialGradient(x, y, 0, x, y, R);
-        gr.addColorStop(0, `rgba(255,255,255,${a})`);
-        gr.addColorStop(1, 'rgba(255,255,255,0)');
-        tctx.fillStyle = gr;
-        tctx.fillRect(x - R, y - R, R * 2, R * 2);
+    if (dist > 0.3 && dist < TW) {
+      const n = Math.ceil(dist / 4), R = TW * 0.055;
+      for (let k = 1; k <= n; k++) {
+        const x = x0 + (x1 - x0) * k / n, y = y0 + (y1 - y0) * k / n;
+        for (let j = Math.max(0, Math.floor(y - R)); j < Math.min(TH, y + R); j++)
+          for (let i = Math.max(0, Math.floor(x - R)); i < Math.min(TW, x + R); i++) {
+            const d = 1 - Math.hypot(i - x, j - y) / R;
+            if (d <= 0) continue;
+            const v = 0.9 * d * d * (3 - 2 * d), q = j * TW + i;
+            if (v > heat[q]) heat[q] += (v - heat[q]) * 0.5;
+          }
       }
     }
   }
   prev = mouse;
+  for (let i = 0; i < heat.length; i++) bytes[i] = heat[i] * 255;
   trailTex.needsUpdate = true;
 }
 
