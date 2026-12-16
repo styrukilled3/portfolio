@@ -190,7 +190,7 @@ new GLTFLoader().load('styru-logo.glb', (g) => {
 
 // tương tác
 let spin = 0, mx = 0, ry = 0, rx = 0, vy = 0.006, drag = false, px = 0, py = 0, moved = 0, my = 0;
-let born = null, burstAt = -1e9, mouse = null, prev = null;
+let burstAt = -1e9, mouse = null, prev = null;
 hit.addEventListener('pointerdown', (e) => {
   drag = true; moved = 0; px = e.clientX; py = e.clientY;
   hit.setPointerCapture(e.pointerId);
@@ -245,9 +245,8 @@ let last = performance.now();
 r.setAnimationLoop((now) => {
   const dt = Math.min(3, (now - last) / 16.67); last = now;
   if (!ready || !visible) return;
-  if (born === null) born = now;
 
-  let form = calm ? 1 : Math.min(1, (now - born) / 2600);
+  let form = 1;
   const b = (now - burstAt) / 2400;
   if (!calm && b >= 0 && b < 1) form = b < 0.3 ? 1 - ease(b / 0.3) * 0.32 : 0.68 + ease((b - 0.3) / 0.7) * 0.32;
   const solid = ease(Math.max(0, Math.min(1, (form - 0.78) / 0.22)));
