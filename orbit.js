@@ -5,7 +5,7 @@ import * as THREE from 'three';
 // IMAGES: ['work/01.jpg', ...]   VIDEOS: [{ src: 'work/01.mp4' }, ...]
 // Để trống thì dùng tạm khung hình + card chữ cho thiết kế, video mặt cho video.
 const IMAGES = [];
-const VIDEOS = [{ src: 'work/video-01.mp4' }];
+const VIDEOS = [1, 2, 3, 4].map(n => ({ src: `work/video-0${n}.mp4` }));
 // zoom, fx, fy: phóng và vị trí khung cắt 4:3 (chỉ dùng cho video tạm)
 const TEMP_VIDEOS = [[1.45, .02, .3], [2.1, .08, .15], [1.75, .05, .65]]
   .map(crop => ({ src: 'slide-16x9-v4.mp4', crop }));
