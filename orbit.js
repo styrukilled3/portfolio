@@ -322,7 +322,7 @@ async function init() {
   function words(top) { return top % 2 ? ['Visual', 'motion'] : ['Logo']; }
   function morph(w, h) {
     const R = h / 2 / (far * Math.tan(THREE.MathUtils.degToRad(18)));
-    const gap = R + Math.min(70, w * .04);
+    const gap = R + Math.min(150, w * .09);
     LX = side > 0 ? w / 2 + gap : 12;
     LW = w / 2 - gap - 12; LH = Math.min(340, h * .46); LY = h * .5 - LH / 2;
     const d = Math.min(2, devicePixelRatio || 1);
