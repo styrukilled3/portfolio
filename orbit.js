@@ -62,7 +62,7 @@ async function init() {
   const ren = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
   ren.setPixelRatio(Math.min(2, devicePixelRatio || 1));
   const scene = new THREE.Scene();
-  const cam = new THREE.PerspectiveCamera(36, 1, .02, 30);
+  const cam = new THREE.PerspectiveCamera(50, 1, .02, 30);
   const ball = new THREE.Group(); scene.add(ball);
   const texs = srcs.map(c => {
     const t = new THREE.CanvasTexture(c);
@@ -141,7 +141,7 @@ async function init() {
   const M = 1600, P = [], T = [], U = [], cum = [0];
   const curve = t => {
     const k = 1 + Math.sin(t) ** 2;
-    return new THREE.Vector3(1.75 * Math.cos(t) / k, 1.95 * Math.sin(t) * Math.cos(t) / k, .62 * Math.sin(t));
+    return new THREE.Vector3(1.75 * Math.cos(t) / k, 1.95 * Math.sin(t) * Math.cos(t) / k, 1.05 * Math.sin(t));
   };
   for (let i = 0; i <= M; i++) {
     const t = i / M * Math.PI * 2;
@@ -189,7 +189,11 @@ async function init() {
   }
 
   let far = 5.4, dist = 5.4, inside = false, focus = null, flow = 0;
-  let vx = 0, vy = 0, rx = .28, ry = 0, drag = null;
+  let vx = 0, vy = 0, rx = .44, ry = 0, drag = null, mx = 0, my = 0;
+  addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5;
+  }, { passive: true });
   const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const pad2 = n => String(n).padStart(2, '0');
   function ui() {
@@ -262,7 +266,19 @@ async function init() {
     const b = cv.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1), cam);
     const hit = ray.intersectObjects(cards)[0];
-    if (hit) { hit.object.material.uniforms.hit.value.copy(hit.uv); open(hit.object); }
+    if (hit) { hit.object.material.uniforms.hit.value.copy(hit.uv); open(hit.object); return; }
+    // không trúng hẳn: lấy tấm gần con trỏ nhất trong vòng 70px
+    let best = null, bd = 70;
+    const v = new THREE.Vector3();
+    cards.forEach(m => {
+      m.getWorldPosition(v);
+      const z = v.z;
+      v.project(cam);
+      if (v.z > 1) return;
+      const dd = Math.hypot((v.x + 1) / 2 * b.width + b.left - e.clientX, (1 - v.y) / 2 * b.height + b.top - e.clientY) - z * 8;
+      if (dd < bd) { bd = dd; best = m; }
+    });
+    if (best) { best.material.uniforms.hit.value.set(.5, .5); open(best); }
   });
 
   function size() {
@@ -270,7 +286,7 @@ async function init() {
     ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
     const tall = cam.aspect < .9;
     ball.userData.roll = tall ? Math.PI / 2 : 0;
-    far = tall ? Math.max(6.4, 3.1 / cam.aspect) : Math.max(5.2, 8.6 / cam.aspect);
+    far = tall ? Math.max(5.2, 2.5 / cam.aspect) : Math.max(4.1, 6.7 / cam.aspect);
   }
   new ResizeObserver(size).observe(sec); size();
   dist = far;
@@ -330,6 +346,8 @@ async function init() {
     if (!on) return;
     const dt = Math.min(3, (t - last) / 16.7); last = t;
     const e = 1 - Math.pow(.92, dt);
+    const t2 = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    const fit = Math.max(H / (2 * t2 * .6), W / (2 * t2 * cam.aspect * .84));
     if (!focus) {
       if (!drag) {
         ry += vy * dt; rx += vx * dt;
@@ -337,33 +355,31 @@ async function init() {
         if (!reduce) flow += .0016 * dt;
       }
       rx = THREE.MathUtils.clamp(rx, -1.25, 1.25);
-      const sway = reduce ? 0 : Math.sin(t * .00028) * .42;
-      qR.setFromEuler(eu.set(rx, ry + sway, ball.userData.roll, 'XYZ'));
-      ball.quaternion.slerp(qR, 1 - Math.pow(.8, dt));
+      const sway = reduce ? 0 : Math.sin(t * .00028) * .55 + mx * .7;
+      qR.setFromEuler(eu.set(rx + (reduce ? 0 : my * .45), ry + sway, ball.userData.roll, 'XYZ'));
+      ball.quaternion.slerp(qR, 1 - Math.pow(.88, dt));
+      tp.set(0, 0, 0);
+    } else {
+      place(focus, flow);
+      tq.copy(focus.quaternion).invert();
+      ball.quaternion.slerp(tq, 1 - Math.pow(.93, dt));
+      tp.copy(focus.position).applyQuaternion(ball.quaternion).negate();
     }
-    dist += ((inside ? far * .5 : far) - dist) * (1 - Math.pow(.94, dt));
+    ball.position.lerp(tp, 1 - Math.pow(.91, dt));
+    dist += ((focus ? fit : inside ? far * .5 : far) - dist) * (1 - Math.pow(.945, dt));
     cam.position.z = dist;
     ball.updateMatrixWorld();
-    const t2 = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const fit = Math.max(H / (2 * t2 * .62), W / (2 * t2 * cam.aspect * .84));
     cards.forEach(m => {
       place(m, flow);
-      const d = m.userData, sel = m === focus;
-      d.f += ((sel ? 1 : 0) - d.f) * e;
-      if (d.f > .001) {
-        // tấm được chọn rời dải, bay ra trước camera
-        const s = d.f * d.f * (3 - 2 * d.f);
-        ball.worldToLocal(tp.set(0, 0, dist - fit));
-        tq.copy(ball.quaternion).invert();
-        m.position.lerp(tp, s);
-        m.quaternion.slerp(tq, s);
-      }
       m.updateMatrixWorld();
+      const sel = m === focus;
       const U_ = m.material.uniforms, u = U_.dim;
       u.value += ((focus && !sel ? 1 : 0) - u.value) * e;
       U_.vid.value = U_.map.value.isVideoTexture ? 1 : 0;
       density(m);
-      U_.depth.value = THREE.MathUtils.clamp(.62 + wp.z * .3, .26, 1);
+      // tấm nào chắn giữa camera và tấm đang xem thì ẩn đi
+      m.visible = !focus || sel || wp.z < .06 || Math.hypot(wp.x, wp.y) > .75;
+      U_.depth.value = focus ? 1 : THREE.MathUtils.clamp(.58 + wp.z * .48, .1, 1);
       const rv = U_.reveal;
       rv.value = sel ? Math.min(1, rv.value + dt / (reduce ? 1 : 75)) : Math.max(0, rv.value - dt / 40);
     });
