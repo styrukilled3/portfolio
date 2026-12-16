@@ -6,6 +6,8 @@
 <title>STYRU — Portfolio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400&family=Pinyon+Script&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<script type="module" src="logo.js"></script>
 <style>
 :root{--red:#a01c08;--cream:#f6e4cc;--mono:Consolas,"SF Mono",Menlo,monospace;--cond:Bahnschrift,"Arial Narrow",Impact,sans-serif;--pad:clamp(20px,3.1vw,60px)}
 *{box-sizing:border-box}
@@ -24,6 +26,14 @@ nav .links{display:flex;gap:2.2vw}
 nav .links a{opacity:.65;transition:opacity .2s}nav .links a:hover{opacity:1}
 #bar{position:fixed;z-index:11;left:0;top:0;height:3px;background:var(--cream);width:0}
 
+/* intro: logo 3D */
+#intro{position:relative;height:100vh;min-height:480px}
+#logohit{position:absolute;left:50%;top:50%;width:min(70vw,64vh);height:70vh;transform:translate(-50%,-50%);cursor:grab;touch-action:pan-y}
+#logohit:active{cursor:grabbing}
+#logo3d{position:fixed;left:0;top:0;z-index:12;pointer-events:none}
+#intro .foot{position:absolute;left:var(--pad);right:var(--pad);bottom:var(--pad);display:flex;justify-content:space-between;pointer-events:none}
+nav>div:first-child{transition:margin-left .35s}
+body.docked nav>div:first-child{margin-left:52px}
 /* hero */
 #hero{position:relative;height:100vh;min-height:560px;overflow:hidden}
 #hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:left center;will-change:transform,opacity}
@@ -100,6 +110,11 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
   <div class="links"><a href="#work">Work</a><a href="#process">Process</a><a href="#about">About</a><a href="#contact">Contact</a></div>
 </nav>
 
+<section id="intro" style="padding:0">
+  <div id="logohit"></div>
+  <div class="foot m"><div>Kéo để xoay<b>Bấm để vỡ</b></div><div style="text-align:right">Scroll<b>↓</b></div></div>
+</section>
+
 <header id="hero">
   <video src="slide-16x9-v4.mp4" poster="slide-16x9-v4-poster.png" autoplay muted loop playsinline></video>
   <div class="tl m"><div>(01)<b>Graphic · Motion · Brand</b></div><div>(02)<b>Based in Vietnam</b></div></div>
@@ -145,7 +160,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
 <section id="contact">
   <div class="head m rv"><div>(05)<b>Contact</b></div><div style="text-align:right">Available<b>for projects</b></div></div>
   <a class="mail rv" href="mailto:styrukilled3@gmail.com" aria-label="Say hello — email"><canvas id="ct" aria-hidden="true"></canvas></a>
-  <footer class="m"><div>STYRU<b>© 2026</b></div><div style="text-align:right">Back to top<b><a href="#hero">↑</a></b></div></footer>
+  <footer class="m"><div>STYRU<b>© 2026</b></div><div style="text-align:right">Back to top<b><a href="#intro">↑</a></b></div></footer>
 </section>
 
 <script>
@@ -161,7 +176,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
   [].forEach.call(document.querySelectorAll('.rv'),function(n,i){n.style.transitionDelay=(i%4)*60+'ms';io.observe(n)});
   // cursor ring (chỉ thiết bị có chuột)
   var cur=$('#cur'),cxp=-100,cyp=-100,tx=-100,ty=-100;
-  addEventListener('pointermove',function(e){tx=e.clientX;ty=e.clientY;var t=e.target.closest&&e.target.closest('a,.row,#hd,#ct');cur.classList.toggle('big',!!t)},{passive:true});
+  addEventListener('pointermove',function(e){tx=e.clientX;ty=e.clientY;var t=e.target.closest&&e.target.closest('a,.row,#hd,#ct,#logohit');cur.classList.toggle('big',!!t)},{passive:true});
   (function f(){cxp+=(tx-cxp)*.18;cyp+=(ty-cyp)*.18;cur.style.transform='translate('+cxp+'px,'+cyp+'px)';requestAnimationFrame(f)})();
   // count-up số liệu
   var cio=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;var n=e.target,to=+n.dataset.c,pad=+n.dataset.p||1,suf=n.dataset.s||'',t0=performance.now();cio.unobserve(n);
@@ -171,12 +186,12 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
   var tick=false,nav=$("nav");
   function frame(){
     tick=false;
-    var y=scrollY,vh=innerHeight;nav.classList.toggle("s",y>vh*.6);var _=0,p=Math.min(1,y/vh),max=document.documentElement.scrollHeight-vh;
+    var y=scrollY,vh=innerHeight;nav.classList.toggle("s",y>vh*1.6);var _=0,hy=Math.max(0,y-$('#hero').offsetTop),p=Math.min(1,hy/vh),max=document.documentElement.scrollHeight-vh;
     bar.style.width=(y/max*100)+'%';
-    if(y<vh*1.2){
-      hv.style.transform='translateY('+(y*.25)+'px) scale('+(1+p*.08)+')';
+    if(y<vh*2.3){
+      hv.style.transform='translateY('+(hy*.25)+'px) scale('+(1+p*.08)+')';
       hv.style.opacity=1-p*.7;
-      $('#hd').style.transform='translateY('+(-y*.14)+'px)';
+      $('#hd').style.transform='translateY('+(-hy*.14)+'px)';
     }
     mqEl.style.transform='translateX('+(-(y*.35)%(mqEl.scrollWidth/10))+'px)';
     rvs.forEach(function(o){var r=o.el.getBoundingClientRect(),prog=(vh*.85-r.top)/(r.height+vh*.35);
