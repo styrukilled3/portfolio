@@ -297,79 +297,55 @@ async function init() {
     ren.setViewport(0, 0, w, h);
     ren.autoClear = true;
   }
-  // call sheet: mỗi hàng khoá vào một tấm và bám theo nó khi quả cầu xoay
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .4s;font-family:var(--mono);letter-spacing:.08em';
-  sec.appendChild(svg);
-  const el = (tag, attrs) => {
-    const n = document.createElementNS(NS, tag);
-    for (const k in attrs) n.setAttribute(k, attrs[k]);
-    svg.appendChild(n); return n;
-  };
-  const sheet = rows.map((_, r) => {
-    const own = cards.filter(m => m.userData.row === r), top = rows.length - 1 - r;
-    return {
-      own, top, side: top % 2 ? -1 : 1, lock: null, ox: 0, oy: 0, x: 0, y: 0,
-      box: el('path', { fill: 'none', stroke: '#f6e4cc', 'stroke-width': 1 }),
-      line: el('path', { fill: 'none', stroke: '#f6e4cc', 'stroke-width': 1, opacity: .55 }),
-      dot: el('rect', { width: 5, height: 5, fill: '#f6e4cc' }),
-      t1: el('text', { fill: '#f6e4cc', 'font-size': 11 }),
-      t2: el('text', { fill: '#f6e4cc', 'font-size': 10, opacity: .6 }),
-    };
+  // đai chữ: tên từng hàng chạy quanh quả cầu, ngay trên hàng đó
+  const belts = [];
+  Promise.all([document.fonts.load('100px "Pinyon Script"'), document.fonts.load('400 100px Jost')]).catch(() => {}).then(() => {
+    const R = 1.035, dth = THREE.MathUtils.degToRad(7.2), CH = 96;
+    rows.forEach(([lat], r) => {
+      const isVid = (rows.length - 1 - r) % 2 === 1;
+      const [first, rest] = isVid ? ['V', 'isual motion'] : ['L', 'ogo'];
+      const phi = THREE.MathUtils.degToRad(lat + 12.4);
+      const ratio = 2 * Math.PI * Math.cos(phi) / dth;
+      const c = document.createElement('canvas');
+      c.height = CH; c.width = Math.min(8192, Math.round(CH * ratio));
+      const x = c.getContext('2d');
+      const fS = '96px "Pinyon Script"', fN = '400 62px Jost';
+      x.font = fS; const wS = x.measureText(first).width;
+      x.font = fN; const wN = x.measureText(rest).width;
+      const unit = wS + wN, n = Math.max(1, Math.floor(c.width / (unit + 120))), step = c.width / n;
+      x.fillStyle = x.strokeStyle = '#fff'; x.lineWidth = 2.5;
+      for (let i = 0; i < n; i++) {
+        const x0 = i * step + (step - unit) / 2;
+        x.font = fS; x.fillText(first, x0, 72);
+        x.font = fN; x.fillText(rest, x0 + wS, 72);
+        const gap = step - unit;
+        x.beginPath(); x.moveTo(x0 + unit + gap * .22, 56); x.lineTo(x0 + unit + gap * .78, 56); x.stroke();
+      }
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
+      const mat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        uniforms: { map: { value: t }, off: { value: 0 }, op: { value: 0 } },
+        vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+        fragmentShader: `uniform sampler2D map; uniform float off, op; varying vec2 vUv;
+          void main(){
+            float a=texture2D(map,vec2(vUv.x+off,vUv.y)).a*op*(gl_FrontFacing?1.:.16);
+            if(a<.01) discard;
+            gl_FragColor=vec4(.965,.894,.8,a);
+          }`,
+      });
+      const geo = new THREE.SphereGeometry(R, 128, 4, 0, Math.PI * 2, Math.PI / 2 - phi - dth / 2, dth);
+      const m = new THREE.Mesh(geo, mat);
+      m.renderOrder = 2;
+      ball.add(m);
+      belts.push({ u: mat.uniforms, dir: isVid ? -1 : 1, len: n });
+    });
   });
-  const cp = new THREE.Vector3(), cn = new THREE.Vector3();
-  const facing = m => {
-    m.getWorldPosition(cp);
-    cn.copy(cp).normalize();
-    return cn.dot(cp.sub(cam.position).negate().normalize());
-  };
-  function scr(v, w, h) { v.project(cam); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; }
-  const f1 = n => n.toFixed(1);
-  function drawSheet(dt) {
-    const w = sec.clientWidth, h = sec.clientHeight;
-    const show = !focus && !inside && w >= 900;
-    svg.style.opacity = show ? 1 : 0;
-    if (!show) return;
-    const R = h / 2 / (dist * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
-    const deg = String(Math.round((THREE.MathUtils.radToDeg(ry) % 360 + 360) % 360)).padStart(3, '0');
-    sheet.forEach(o => {
-      let jump = false;
-      if (!o.lock || facing(o.lock) < .28) {
-        let best = null, bs = -9;
-        o.own.forEach(m => { let v = facing(m); if (v < .45) v -= 2; m.getWorldPosition(cp); v += o.side * cp.x * .7; if (v > bs) { bs = v; best = m; } });
-        jump = o.lock && best !== o.lock;
-        o.lock = best;
-      }
-      const m = o.lock;
-      let [ax, ay] = scr(m.getWorldPosition(cp), w, h);
-      if (jump) { o.ox = o.x - ax; o.oy = o.y - ay; }
-      const k = Math.pow(.88, dt); o.ox *= k; o.oy *= k;
-      ax += o.ox; ay += o.oy; o.x = ax; o.y = ay;
-      // khung ngắm 4 góc quanh tấm đang khoá
-      const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => {
-        const q = scr(m.localToWorld(cp.set(x * W / 2, y * H / 2, 0)), w, h);
-        return [q[0] + o.ox, q[1] + o.oy];
-      });
-      let d = '';
-      c.forEach((q, i) => {
-        const a = c[(i + 3) % 4], b = c[(i + 1) % 4], t = .22;
-        d += `M${f1(q[0] + (a[0] - q[0]) * t)} ${f1(q[1] + (a[1] - q[1]) * t)}L${f1(q[0])} ${f1(q[1])}L${f1(q[0] + (b[0] - q[0]) * t)} ${f1(q[1] + (b[1] - q[1]) * t)}`;
-      });
-      o.box.setAttribute('d', d);
-      const lx = w / 2 + o.side * (R + Math.min(110, w * .06));
-      const ly = h / 2 + (o.top - 2.5) * R * .36;
-      const ex = lx - o.side * 46;
-      o.line.setAttribute('d', `M${f1(ax)} ${f1(ay)}L${f1(ex)} ${f1(ly)}L${f1(lx)} ${f1(ly)}`);
-      o.dot.setAttribute('x', f1(ax - 2.5)); o.dot.setAttribute('y', f1(ay - 2.5));
-      const tx = lx + o.side * 10, anchor = o.side > 0 ? 'start' : 'end';
-      for (const [t, dy] of [[o.t1, -2], [o.t2, 13]]) {
-        t.setAttribute('x', f1(tx)); t.setAttribute('y', f1(ly + dy)); t.setAttribute('text-anchor', anchor);
-      }
-      const u = m.userData;
-      o.t1.textContent = pad2(o.top + 1) + ' — ' + (u.isVid ? 'VISUAL MOTION' : 'LOGO');
-      o.t2.textContent = pad2(u.j + 1) + ' / ' + pad2(u.n) + '  ·  ' + deg + '°';
+  function runBelts(dt, e) {
+    const show = focus || inside ? 0 : 1;
+    belts.forEach(o => {
+      if (!reduce) o.u.off.value = (o.u.off.value + o.dir * (.00022 + Math.abs(vy) * .012) * dt) % 1;
+      o.u.op.value += (show - o.u.op.value) * e;
     });
   }
   let on = false, last = performance.now();
@@ -386,7 +362,7 @@ async function init() {
         const f = Math.pow(.95, dt); vy *= f; vx *= f;
         if (!reduce) ry += .0022 * dt;
       }
-      rx = THREE.MathUtils.clamp(rx, -.42, .42);
+      rx = THREE.MathUtils.clamp(rx, -1.25, 1.25);
       qR.setFromEuler(eu.set(rx, ry, 0, 'XYZ'));
       ball.quaternion.slerp(qR, 1 - Math.pow(.8, dt));
     }
@@ -408,8 +384,8 @@ async function init() {
       const rv = U.reveal;
       rv.value = m === focus ? Math.min(1, rv.value + dt / (reduce ? 1 : 75)) : Math.max(0, rv.value - dt / 40);
     });
+    runBelts(dt, e);
     ren.render(scene, cam);
-    drawSheet(dt);
     drawLogo(t);
     requestAnimationFrame(loop);
   }
