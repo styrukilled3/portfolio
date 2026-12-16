@@ -90,8 +90,7 @@ async function init() {
   const full = new THREE.Vector4(1, 1, 0, 0);
   const vs = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
   // Card là chấm dither kem trên đỏ; reveal > 0 thì loang từ chỗ bấm ra, lộ hình thật.
-  const fs = `uniform sampler2D map; uniform float asp, dim, reveal, vid; uniform vec4 crop; uniform vec2 hit; varying vec2 vUv;
-    const vec2 G = vec2(104., 78.);
+  const fs = `uniform sampler2D map; uniform float asp, dim, reveal, vid, cols; uniform vec4 crop; uniform vec2 hit; varying vec2 vUv;
     float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
     float b2(vec2 a){ a=floor(a); return fract(a.x/2.+a.y*a.y*.75); }
     float b8(vec2 a){ return b2(a*.25)*.0625+b2(a*.5)*.25+b2(a); }
@@ -103,21 +102,25 @@ async function init() {
     float lum(vec3 c){ return dot(pow(c,vec3(1./2.2)),vec3(.299,.587,.114)); }
     void main(){
       vec2 uv=vUv; if(!gl_FrontFacing) uv.x=1.-uv.x;
+      vec2 G=vec2(cols,floor(cols/asp));
+      float k=cols/104.;
       vec2 cell=floor(uv*G);
       float n=h21(cell);
       // rìa rụng chấm
       vec2 e2=min(cell+.5,G-cell-.5);
-      e2.x+=(h21(vec2(7.,cell.y))-.5)*5.; e2.y+=(h21(vec2(cell.x,3.))-.5)*5.;
-      float keep=smoothstep(0.,mix(11.,2.6,reveal),min(e2.x,e2.y));
+      vec2 q=uv*vec2(asp,1.)*7., qi=floor(q), qf=smoothstep(0.,1.,fract(q));
+      float wob=mix(mix(h21(qi),h21(qi+vec2(1,0)),qf.x),mix(h21(qi+vec2(0,1)),h21(qi+vec2(1,1)),qf.x),qf.y);
+      float band=mix(11.,3.4,reveal)*k;
+      float keep=smoothstep(0.,band,min(e2.x,e2.y)+(wob-.5)*band*.9);
       if(n>keep*keep) discard;
 
       vec2 cuv=(cell+.5)/G;
       float l=lum(px(cuv));
       float bg=(lum(px(vec2(.015,.5)))+lum(px(vec2(.985,.5))))*.5;
       float ink=mix(l,1.-l,step(.55,bg));
-      ink=smoothstep(.07,.8,ink);
+      ink=mix(.11,1.,pow(smoothstep(.02,.82,ink),.8));
       vec2 f=abs(fract(uv*G)-.5);
-      float on=step(b8(cell)+.008,ink)*step(max(f.x,f.y),.43);
+      float on=step(b8(cell)+.008,ink)*step(max(f.x,f.y),.47);
       vec3 red=pow(vec3(.671,.157,.016),vec3(2.2)), cream=pow(vec3(.965,.894,.8),vec3(2.2));
       vec3 c=mix(red,cream,on);
 
@@ -141,7 +144,7 @@ async function init() {
       const th = (j + (r % 2) * .5) / n * Math.PI * 2;
       const si = isVid ? nImg + kVid++ % vlist.length : kImg++ % nImg;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.ShaderMaterial({
-        uniforms: { map: { value: texs[si] }, crop: { value: si < nImg ? full : vlist[si - nImg] }, asp: { value: W / H }, dim: { value: 0 }, reveal: { value: 0 }, vid: { value: 0 }, hit: { value: new THREE.Vector2(.5, .5) } },
+        uniforms: { map: { value: texs[si] }, crop: { value: si < nImg ? full : vlist[si - nImg] }, asp: { value: W / H }, dim: { value: 0 }, reveal: { value: 0 }, vid: { value: 0 }, cols: { value: 160 }, hit: { value: new THREE.Vector2(.5, .5) } },
         vertexShader: vs, fragmentShader: fs, side: THREE.DoubleSide,
       }));
       m.position.set(Math.cos(phi) * Math.sin(th), Math.sin(phi), Math.cos(phi) * Math.cos(th));
@@ -242,6 +245,16 @@ async function init() {
   new ResizeObserver(size).observe(sec); size();
   dist = far;
 
+  // ô chấm giữ khoảng 1.5px trên màn hình, card to thì chia nhiều ô hơn
+  const wp = new THREE.Vector3();
+  function density(m) {
+    m.getWorldPosition(wp);
+    const depth = Math.max(.25, cam.position.z - wp.z);
+    const px = W / depth * sec.clientHeight / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    const c = Math.min(720, Math.max(96, px / 1.5));
+    const q = 96 * Math.pow(1.25, Math.round(Math.log(c / 96) / Math.log(1.25)));
+    m.material.uniforms.cols.value = Math.round(q);
+  }
   let on = false, last = performance.now();
   const qR = new THREE.Quaternion(), eu = new THREE.Euler();
   function loop(t) {
@@ -274,6 +287,7 @@ async function init() {
       const U = m.material.uniforms, u = U.dim;
       u.value += ((focus && m !== focus ? 1 : 0) - u.value) * e;
       U.vid.value = U.map.value.isVideoTexture ? 1 : 0;
+      density(m);
       const rv = U.reveal;
       rv.value = m === focus ? Math.min(1, rv.value + dt / (reduce ? 1 : 75)) : Math.max(0, rv.value - dt / 40);
     });
