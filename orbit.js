@@ -289,10 +289,10 @@ async function init() {
   function drawLogo(t) {
     const w = sec.clientWidth, h = sec.clientHeight;
     if (!lReady || w < 800) return;
-    const sz = Math.min(w * .17, h * .32);
+    const sz = Math.min(w * .1, h * .19);
     lPivot.rotation.set(.08, reduce ? 0 : t * .00045, 0);
     ren.autoClear = false; ren.clearDepth();
-    ren.setViewport(w * .012, h * .025, sz, sz);
+    ren.setViewport(w * .02, h * .05, sz, sz);
     ren.render(lScene, lCam);
     ren.setViewport(0, 0, w, h);
     ren.autoClear = true;
