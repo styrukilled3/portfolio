@@ -75,18 +75,21 @@ const post = new THREE.ShaderMaterial({
       float th = mix(b8(cell) + .004, h(cell + 3.3), smoothstep(.02, .35, t));
       vec2 f = fract(gl_FragCoord.xy / cs) - .5;
       float on = step(.002, dens) * step(th, dens) * step(max(abs(f.x), abs(f.y)), .42);
-      // 2 logo phía sau: lấy mẫu toả tròn để nhoè, chấm rải ngẫu nhiên cho mềm
+      // 2 logo phía sau: cùng công thức chấm với logo chính, chỉ nhoè nhẹ
       float ba = 0., bl = 0.;
-      for (int i = 0; i < 20; i++) {
+      for (int i = 0; i < 12; i++) {
         float fi = float(i), an = fi * 2.39996;
-        vec4 q = texture2D(uBack, uv + vec2(cos(an), sin(an)) * sqrt((fi + .5) / 20.) * 15. * uDpr / uRes);
+        vec2 p2 = uv + vec2(cos(an), sin(an)) * sqrt((fi + .5) / 12.) * 3.5 * uDpr / uRes;
+        vec4 q = texture2D(uBack, p2);
         ba += q.a;
         float ql = dot(q.rgb / max(q.a, .0001), vec3(.299, .587, .114));
         bl += q.a * ql / (ql + .32);
       }
-      float bdens = (ba * .2 + bl * .75) / 20. * (1. - a);
-      float bon = step(.01, bdens) * step(h(cell + 5.7), bdens) * step(max(abs(f.x), abs(f.y)), .42) * (1. - on);
-      float al = on + bon * .7;
+      ba /= 12.; bl /= 12.;
+      float blum = pow(clamp(bl / max(ba, .0001) * 1.08, 0., 1.), 1.3);
+      float bdens = ba * clamp(.13 + blum * 1.15, 0., 1.) * (1. - a);
+      float bon = step(.01, bdens) * step(th, bdens) * step(max(abs(f.x), abs(f.y)), .42) * (1. - on);
+      float al = on + bon * .88;
       gl_FragColor = vec4(vec3(.965, .894, .8) * al, al);
     }`
 });
@@ -100,7 +103,7 @@ function size() {
   r.setSize(W, H);
   const d = r.getPixelRatio();
   rt.setSize(W * d, H * d);
-  rtB.setSize(Math.ceil(W * d / 3), Math.ceil(H * d / 3));
+  rtB.setSize(Math.ceil(W * d / 1.5), Math.ceil(H * d / 1.5));
   post.uniforms.uRes.value.set(W * d, H * d);
   TH = Math.max(2, Math.round(TW * H / W));
   heat = new Float32Array(TW * TH); bytes = new Uint8Array(TW * TH);
@@ -118,8 +121,8 @@ scene.add(pivot);
 for (const l of [key, fill, rim]) l.layers.enableAll();
 // vị trí (theo tỉ lệ màn hình), cỡ (so với logo chính), tốc độ xoay
 const backs = [
-  { g: new THREE.Group(), x: -0.29, y: 0.17, s: 0.4, v: -0.55, tilt: 0.28, par: 40 },
-  { g: new THREE.Group(), x: 0.3, y: -0.19, s: 0.31, v: 0.75, tilt: -0.34, par: 70 },
+  { g: new THREE.Group(), x: -0.29, y: 0.17, s: 0.47, v: -0.55, tilt: 0.28, par: 40 },
+  { g: new THREE.Group(), x: 0.3, y: -0.19, s: 0.38, v: 0.75, tilt: -0.34, par: 70 },
 ];
 for (const b of backs) scene.add(b.g);
 let mats = [], dots = null, unit = 2, ready = false;
