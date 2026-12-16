@@ -7,7 +7,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // Để trống thì dùng tạm khung hình + card chữ cho thiết kế, video mặt cho video.
 // Mỗi file có thêm bản nét tên "-hd" (01.jpg -> 01-hd.jpg), chỉ tải khi bấm vào card.
 const IMAGES = [1, 2, 3, 4].map(n => `work/thiet-ke-0${n}.jpg`);
-const VIDEOS = [1, 2, 3, 4].map(n => ({ src: `work/video-0${n}.mp4` }));
+// WebM trước: H.264 giải mã bằng GPU hay bị đứng khi trang đang chạy WebGL
+const VEXT = document.createElement('video').canPlayType('video/webm; codecs="vp8"') ? 'webm' : 'mp4';
+const VIDEOS = [1, 2, 3, 4].map(n => ({ src: `work/video-0${n}.${VEXT}` }));
 // zoom, fx, fy: phóng và vị trí khung cắt 4:3 (chỉ dùng cho video tạm)
 const TEMP_VIDEOS = [[1.45, .02, .3], [2.1, .08, .15], [1.75, .05, .65]]
   .map(crop => ({ src: 'slide-16x9-v4.mp4', crop }));
@@ -468,7 +470,7 @@ async function init() {
     cam.fov += ((inside ? 72 : 36) - cam.fov) * e; cam.updateProjectionMatrix();
     cards.forEach(m => {
       const U = m.material.uniforms, u = U.dim;
-      u.value += ((focus ? (m !== focus ? 1 : 0) : (sheetOn && (rows.length - 1 - m.userData.row - act + rows.length) % 3 ? 1 : 0)) - u.value) * e;
+      u.value += ((focus && m !== focus ? 1 : 0) - u.value) * e;
       U.vid.value = U.map.value.isVideoTexture ? 1 : 0;
       density(m);
       const rv = U.reveal;
