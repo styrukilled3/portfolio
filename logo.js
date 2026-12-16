@@ -37,18 +37,12 @@ function buildText() {
   const fS = `${fs * 1.3}px "Pinyon Script"`, fN = `400 ${fs}px Jost`;
   x.font = fS; const wS = x.measureText('S').width;
   x.font = fN; const wN = x.measureText('tyru').width;
-  const lead = fs * 0.2, gap = fs * 0.03, tail = fs * 0.95;
+  const lead = fs * 0.2, gap = fs * 0.03, tail = fs * 0.5;
   c.width = Math.ceil(lead + wS + gap + wN + tail); c.height = Math.ceil(fs * 1.55);
   x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
   const base = fs * 1.12;
   x.font = fS; x.fillText('S', lead, base);
   x.font = fN; x.fillText('tyru', lead + wS + gap, base);
-  // ngôi sao 4 cánh ngăn giữa hai lần lặp
-  const cx = c.width - tail * 0.42, cy = base - fs * 0.3, R = fs * 0.27, k = R * 0.13;
-  x.beginPath(); x.moveTo(cx, cy - R);
-  x.quadraticCurveTo(cx + k, cy - k, cx + R, cy); x.quadraticCurveTo(cx + k, cy + k, cx, cy + R);
-  x.quadraticCurveTo(cx - k, cy + k, cx - R, cy); x.quadraticCurveTo(cx - k, cy - k, cx, cy - R);
-  x.fill();
   textAspect = c.width / c.height;
   textTex.dispose();
   textTex = new THREE.CanvasTexture(c);
