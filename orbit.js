@@ -1,9 +1,14 @@
 // Slide 3: quả cầu ghép từ card. Kéo để xoay, bấm card để xem, nút + để vào trong.
 import * as THREE from 'three';
 
-// Có hình dự án thì bỏ đường dẫn vào đây, ví dụ ['work/01.jpg','work/02.jpg'].
-// Để trống: card lấy tạm khung hình từ video mặt + card chữ.
+// Hàng thiết kế và hàng video xen kẽ nhau, tính từ trên xuống: 1 thiết kế, 2 video, 3 thiết kế...
+// IMAGES: ['work/01.jpg', ...]   VIDEOS: [{ src: 'work/01.mp4' }, ...]
+// Để trống thì dùng tạm khung hình + card chữ cho thiết kế, video mặt cho video.
 const IMAGES = [];
+const VIDEOS = [{ src: 'work/video-01.mp4' }];
+// zoom, fx, fy: phóng và vị trí khung cắt 4:3 (chỉ dùng cho video tạm)
+const TEMP_VIDEOS = [[1.45, .02, .3], [2.1, .08, .15], [1.75, .05, .65]]
+  .map(crop => ({ src: 'slide-16x9-v4.mp4', crop }));
 
 const sec = document.getElementById('orbit');
 const cv = document.getElementById('orbitcv');
@@ -61,15 +66,36 @@ async function init() {
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
   });
+  const nImg = texs.length, vids = {}, players = [];
+  const vlist = (VIDEOS.length ? VIDEOS : TEMP_VIDEOS).map(o => {
+    let v = vids[o.src];
+    if (!v) {
+      const el = document.createElement('video');
+      el.muted = el.loop = el.playsInline = true; el.preload = 'auto'; el.src = o.src;
+      const t = new THREE.VideoTexture(el);
+      t.colorSpace = THREE.SRGBColorSpace;
+      v = vids[o.src] = { el, t }; players.push(el);
+    }
+    const uv = new THREE.Vector4(1, 1, 0, 0), [z, fx, fy] = o.crop || [1, .5, .5];
+    const fit = () => {
+      const a = v.el.videoWidth / v.el.videoHeight, r = TW / TH;
+      const sx = Math.min(1, r / a) / z, sy = Math.min(1, a / r) / z;
+      uv.set(sx, sy, (1 - sx) * fx, (1 - sy) * (1 - fy));
+    };
+    v.el.addEventListener('loadedmetadata', fit);
+    texs.push(v.t);
+    return uv;
+  });
+  const full = new THREE.Vector4(1, 1, 0, 0);
   const vs = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
-  const fs = `uniform sampler2D map; uniform float asp, dim; varying vec2 vUv;
+  const fs = `uniform sampler2D map; uniform float asp, dim; uniform vec4 crop; varying vec2 vUv;
     void main(){
       vec2 p=(vUv-.5)*vec2(asp,1.), b=vec2(asp,1.)*.5-.085;
       float d=length(max(abs(p)-b,0.))-.085;
       float a=1.-smoothstep(-fwidth(d),fwidth(d),d);
       if(a<.01) discard;
       vec2 uv=vUv; if(!gl_FrontFacing) uv.x=1.-uv.x;
-      vec3 c=texture2D(map,uv).rgb;
+      vec3 c=texture2D(map,uv*crop.xy+crop.zw).rgb;
       if(!gl_FrontFacing) c*=.32;
       c=mix(c,c*.45,dim);
       gl_FragColor=vec4(c,a);
@@ -78,14 +104,15 @@ async function init() {
   const rows = [[-64, 6], [-39, 10], [-13, 12], [13, 12], [39, 10], [64, 6]];
   const cards = [], Z = new THREE.Vector3(0, 0, 1);
   const W = .44, H = W * TH / TW;
-  let k = 0;
+  let kImg = 0, kVid = 0;
   rows.forEach(([lat, n], r) => {
     const phi = THREE.MathUtils.degToRad(lat);
-    for (let j = 0; j < n; j++, k++) {
+    const isVid = (rows.length - 1 - r) % 2 === 1;
+    for (let j = 0; j < n; j++) {
       const th = (j + (r % 2) * .5) / n * Math.PI * 2;
-      const si = (k + r) % texs.length;
+      const si = isVid ? nImg + kVid++ % vlist.length : kImg++ % nImg;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.ShaderMaterial({
-        uniforms: { map: { value: texs[si] }, asp: { value: W / H }, dim: { value: 0 } },
+        uniforms: { map: { value: texs[si] }, crop: { value: si < nImg ? full : vlist[si - nImg] }, asp: { value: W / H }, dim: { value: 0 } },
         vertexShader: vs, fragmentShader: fs, side: THREE.DoubleSide, transparent: true,
       }));
       m.position.set(Math.cos(phi) * Math.sin(th), Math.sin(phi), Math.cos(phi) * Math.cos(th));
@@ -191,6 +218,7 @@ async function init() {
   }
   new IntersectionObserver(es => {
     const v = es[0].isIntersecting;
+    players.forEach(p => { if (v) p.play().catch(() => {}); else p.pause(); });
     if (v && !on) { on = true; last = performance.now(); requestAnimationFrame(loop); }
     on = v;
   }).observe(sec);
