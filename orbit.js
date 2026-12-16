@@ -304,7 +304,7 @@ async function init() {
   let act = 0, actAt = -1e9, sheetOn = false, fontsOk = false, built = '';
   Promise.all([document.fonts.load('100px "Pinyon Script"'), document.fonts.load('400 100px Jost')]).catch(() => {}).then(() => { fontsOk = true; });
   function makeSheet(side, shift) {
-  let lock = null;
+  let lock = null, mob = false, al = side;
   const rowNo = () => (act + shift) % rows.length;
   const lc = document.createElement('canvas'), lx = lc.getContext('2d');
   lc.setAttribute('aria-hidden', 'true');
@@ -325,6 +325,13 @@ async function init() {
     const gap = R + Math.min(150, w * .09);
     LX = side > 0 ? w / 2 + gap : 12;
     LW = w / 2 - gap - 12; LH = Math.min(340, h * .46); LY = h * .5 - LH / 2;
+    // mobile: một cái trên cầu bên phải, một cái dưới cầu bên trái
+    mob = w < 900; al = mob ? -side : side;
+    if (mob) {
+      LW = Math.min(280, w * .64); LH = 134;
+      LX = side > 0 ? w - LW : 0;
+      LY = side > 0 ? h / 2 - R - LH + 4 : h / 2 + R - 4;
+    }
     const d = Math.min(2, devicePixelRatio || 1);
     if (lc.width !== Math.round(LW * d) || lc.height !== Math.round(LH * d)) {
       lc.width = Math.round(LW * d); lc.height = Math.round(LH * d);
@@ -333,7 +340,7 @@ async function init() {
     const lines = words(rowNo());
     const o = document.createElement('canvas'); o.width = Math.round(LW); o.height = Math.round(LH);
     const x = o.getContext('2d', { willReadFrequently: true });
-    let fs = Math.min(76, h * .098);
+    let fs = mob ? Math.min(38, w * .095) : Math.min(76, h * .098);
     const width = (t, f) => {
       x.font = `${f * 1.35}px "Pinyon Script"`; const a = x.measureText(t[0]).width;
       x.font = `400 ${f}px Jost`; return a + x.measureText(t.slice(1)).width;
@@ -343,14 +350,14 @@ async function init() {
     x.fillStyle = '#fff';
     const lh = fs * .98, y0 = LH / 2 - (lines.length - 1) * lh / 2 + fs * .2;
     lines.forEach((t, i) => {
-      let px = side > 0 ? 24 : LW - 24 - (i === 0 ? width(t, fs) : (x.font = `400 ${fs}px Jost`, x.measureText(t).width));
+      let px = al > 0 ? 24 : LW - 24 - (i === 0 ? width(t, fs) : (x.font = `400 ${fs}px Jost`, x.measureText(t).width));
       if (i === 0) {
         x.font = `${fs * 1.35}px "Pinyon Script"`; x.fillText(t[0], px, y0);
         px += x.measureText(t[0]).width; t = t.slice(1);
       }
       x.font = `400 ${fs}px Jost`; x.fillText(t, px, y0 + i * lh);
     });
-    MY = y0 + (lines.length - 1) * lh + fs * .62;
+    MY = y0 + (lines.length - 1) * lh + fs * (mob ? .95 : .62);
     const img = x.getImageData(0, 0, o.width, o.height).data, tg = [];
     for (let j = 0; j < o.height; j += 2) for (let i = 0; i < o.width; i += 2)
       if (img[(j * o.width + i) * 4 + 3] > 110) tg.push([i, j]);
@@ -395,7 +402,9 @@ async function init() {
       d += `M${f(q[0] + (a[0] - q[0]) * s_)} ${f(q[1] + (a[1] - q[1]) * s_)}L${f(q[0])} ${f(q[1])}L${f(q[0] + (b[0] - q[0]) * s_)} ${f(q[1] + (b[1] - q[1]) * s_)}`;
     });
     boxP.setAttribute('d', d);
-    lineP.setAttribute('d', `M${f(ax)} ${f(ay)}L${f(side > 0 ? LX - 12 : LX + LW + 12)} ${f(h / 2)}L${f(side > 0 ? LX + 12 : LX + LW - 12)} ${f(h / 2)}`);
+    lineP.setAttribute('d', mob
+      ? `M${f(ax)} ${f(ay)}L${f(side > 0 ? LX + LW - 40 : LX + 40)} ${f(side > 0 ? LY + LH : LY + 6)}`
+      : `M${f(ax)} ${f(ay)}L${f(side > 0 ? LX - 12 : LX + LW + 12)} ${f(h / 2)}L${f(side > 0 ? LX + 12 : LX + LW - 12)} ${f(h / 2)}`);
     const dpr = lc.width / LW;
     lx.setTransform(dpr, 0, 0, dpr, 0, 0);
     lx.clearRect(0, 0, LW, LH);
@@ -413,8 +422,8 @@ async function init() {
     }
     lx.globalAlpha = .65;
     lx.font = '11px Consolas, "SF Mono", Menlo, monospace';
-    lx.fillText(pad2(rowNo() + 1) + ' / ' + pad2(rows.length), side > 0 ? 26 : LW - 182, MY);
-    lx.fillRect(side > 0 ? 92 : LW - 116, MY - 4, 90 * Math.min(1, (t - actAt) / HOLD), 1);
+    lx.fillText(pad2(rowNo() + 1) + ' / ' + pad2(rows.length), al > 0 ? 26 : LW - 182, MY);
+    lx.fillRect(al > 0 ? 92 : LW - 116, MY - 4, 90 * Math.min(1, (t - actAt) / HOLD), 1);
     lx.globalAlpha = 1;
   }
   return { lc, svg, draw };
@@ -428,7 +437,7 @@ async function init() {
   const sheets = [makeSheet(1, 0), makeSheet(-1, 3)];
   function runSheet(t, dt) {
     const w = sec.clientWidth, h = sec.clientHeight;
-    sheetOn = !focus && !inside && w >= 900 && fontsOk;
+    sheetOn = !focus && !inside && fontsOk;
     sheets.forEach(o => o.lc.style.opacity = o.svg.style.opacity = sheetOn ? 1 : 0);
     if (!sheetOn) return;
     let changed = false;
