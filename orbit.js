@@ -299,8 +299,11 @@ async function init() {
   }
   // call sheet: mỗi lúc một hàng sáng, tên hàng là chữ chấm vỡ ra rồi ráp thành tên kế
   const HOLD = 4200;
-  let act = 0, actAt = -1e9, lock = null, sheetOn = false, fontsOk = false, built = '';
+  let act = 0, actAt = -1e9, sheetOn = false, fontsOk = false, built = '';
   Promise.all([document.fonts.load('100px "Pinyon Script"'), document.fonts.load('400 100px Jost')]).catch(() => {}).then(() => { fontsOk = true; });
+  function makeSheet(side, shift) {
+  let lock = null;
+  const rowNo = () => (act + shift) % rows.length;
   const lc = document.createElement('canvas'), lx = lc.getContext('2d');
   lc.setAttribute('aria-hidden', 'true');
   lc.style.cssText = 'position:absolute;pointer-events:none;transition:opacity .5s;opacity:0';
@@ -317,17 +320,18 @@ async function init() {
   function words(top) { return top % 2 ? ['Visual', 'motion'] : ['Logo']; }
   function morph(w, h) {
     const R = h / 2 / (far * Math.tan(THREE.MathUtils.degToRad(18)));
-    LX = w / 2 + R + Math.min(70, w * .04);
-    LW = w - LX - 12; LH = Math.min(340, h * .46); LY = h * .5 - LH / 2;
+    const gap = R + Math.min(70, w * .04);
+    LX = side > 0 ? w / 2 + gap : 12;
+    LW = w / 2 - gap - 12; LH = Math.min(340, h * .46); LY = h * .5 - LH / 2;
     const d = Math.min(2, devicePixelRatio || 1);
     if (lc.width !== Math.round(LW * d) || lc.height !== Math.round(LH * d)) {
       lc.width = Math.round(LW * d); lc.height = Math.round(LH * d);
       Object.assign(lc.style, { left: LX + 'px', top: LY + 'px', width: LW + 'px', height: LH + 'px' });
     }
-    const lines = words(act);
+    const lines = words(rowNo());
     const o = document.createElement('canvas'); o.width = Math.round(LW); o.height = Math.round(LH);
     const x = o.getContext('2d', { willReadFrequently: true });
-    let fs = Math.min(108, h * .135);
+    let fs = Math.min(76, h * .098);
     const width = (t, f) => {
       x.font = `${f * 1.35}px "Pinyon Script"`; const a = x.measureText(t[0]).width;
       x.font = `400 ${f}px Jost`; return a + x.measureText(t.slice(1)).width;
@@ -337,7 +341,7 @@ async function init() {
     x.fillStyle = '#fff';
     const lh = fs * .98, y0 = LH / 2 - (lines.length - 1) * lh / 2 + fs * .2;
     lines.forEach((t, i) => {
-      let px = 24;
+      let px = side > 0 ? 24 : LW - 24 - (i === 0 ? width(t, fs) : (x.font = `400 ${fs}px Jost`, x.measureText(t).width));
       if (i === 0) {
         x.font = `${fs * 1.35}px "Pinyon Script"`; x.fillText(t[0], px, y0);
         px += x.measureText(t[0]).width; t = t.slice(1);
@@ -361,31 +365,15 @@ async function init() {
       q.vx = Math.cos(an) * f; q.vy = Math.sin(an) * f;
     });
   }
-  const cp = new THREE.Vector3(), cn = new THREE.Vector3();
-  function facing(m) {
-    m.getWorldPosition(cp); cn.copy(cp).normalize();
-    return cn.dot(cp.sub(cam.position).negate().normalize());
-  }
-  function scr(v, w, h) { v.project(cam); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; }
-  function runSheet(t, dt) {
-    const w = sec.clientWidth, h = sec.clientHeight;
-    sheetOn = !focus && !inside && w >= 900 && fontsOk;
-    lc.style.opacity = svg.style.opacity = sheetOn ? 1 : 0;
-    if (!sheetOn) return;
-    let changed = false;
-    if (t - actAt > HOLD) {
-      if (actAt > 0) act = (act + 1) % rows.length;
-      actAt = t; lock = null; changed = true;
-    }
-    const key = w + 'x' + h;
-    if (changed || key !== built) { built = key; morph(w, h); }
-    const row = rows.length - 1 - act;
+  function draw(t, dt, w, h, changed) {
+    if (changed) { lock = null; morph(w, h); }
+    const row = rows.length - 1 - rowNo();
     if (!lock || facing(lock) < .35) {
       let best = null, bs = -9;
       cards.forEach(m => {
         if (m.userData.row !== row) return;
         let v = facing(m); if (v < .5) v -= 2;
-        m.getWorldPosition(cp); v += cp.x * .7;
+        m.getWorldPosition(cp); v += side * cp.x * .7;
         if (v > bs) { bs = v; best = m; }
       });
       lock = best;
@@ -395,7 +383,7 @@ async function init() {
     if (!ax) { ax = cx; ay = cy; }
     ax += (cx - ax) * k; ay += (cy - ay) * k;
     const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => {
-      const q = scr(lock.localToWorld(cp.set(x * W / 2, y * H / 2, 0)), w, h);
+      const q = scr(lock.localToWorld(cp.set(x * W * .29, y * H * .29, 0)), w, h);
       return [q[0] + ax - cx, q[1] + ay - cy];
     });
     let d = '';
@@ -405,7 +393,7 @@ async function init() {
       d += `M${f(q[0] + (a[0] - q[0]) * s_)} ${f(q[1] + (a[1] - q[1]) * s_)}L${f(q[0])} ${f(q[1])}L${f(q[0] + (b[0] - q[0]) * s_)} ${f(q[1] + (b[1] - q[1]) * s_)}`;
     });
     boxP.setAttribute('d', d);
-    lineP.setAttribute('d', `M${f(ax)} ${f(ay)}L${f(LX - 12)} ${f(h / 2)}L${f(LX + 12)} ${f(h / 2)}`);
+    lineP.setAttribute('d', `M${f(ax)} ${f(ay)}L${f(side > 0 ? LX - 12 : LX + LW + 12)} ${f(h / 2)}L${f(side > 0 ? LX + 12 : LX + LW - 12)} ${f(h / 2)}`);
     const dpr = lc.width / LW;
     lx.setTransform(dpr, 0, 0, dpr, 0, 0);
     lx.clearRect(0, 0, LW, LH);
@@ -423,9 +411,32 @@ async function init() {
     }
     lx.globalAlpha = .65;
     lx.font = '11px Consolas, "SF Mono", Menlo, monospace';
-    lx.fillText(pad2(act + 1) + ' / ' + pad2(rows.length), 26, MY);
-    lx.fillRect(92, MY - 4, 90 * Math.min(1, (t - actAt) / HOLD), 1);
+    lx.fillText(pad2(rowNo() + 1) + ' / ' + pad2(rows.length), side > 0 ? 26 : LW - 182, MY);
+    lx.fillRect(side > 0 ? 92 : LW - 116, MY - 4, 90 * Math.min(1, (t - actAt) / HOLD), 1);
     lx.globalAlpha = 1;
+  }
+  return { lc, svg, draw };
+  }
+  const cp = new THREE.Vector3(), cn = new THREE.Vector3();
+  function facing(m) {
+    m.getWorldPosition(cp); cn.copy(cp).normalize();
+    return cn.dot(cp.sub(cam.position).negate().normalize());
+  }
+  function scr(v, w, h) { v.project(cam); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; }
+  const sheets = [makeSheet(1, 0), makeSheet(-1, 3)];
+  function runSheet(t, dt) {
+    const w = sec.clientWidth, h = sec.clientHeight;
+    sheetOn = !focus && !inside && w >= 900 && fontsOk;
+    sheets.forEach(o => o.lc.style.opacity = o.svg.style.opacity = sheetOn ? 1 : 0);
+    if (!sheetOn) return;
+    let changed = false;
+    if (t - actAt > HOLD) {
+      if (actAt > 0) act = (act + 1) % rows.length;
+      actAt = t; changed = true;
+    }
+    const key = w + 'x' + h;
+    if (key !== built) { built = key; changed = true; }
+    sheets.forEach(o => o.draw(t, dt, w, h, changed));
   }
   let on = false, last = performance.now();
   const qR = new THREE.Quaternion(), eu = new THREE.Euler();
@@ -457,7 +468,7 @@ async function init() {
     cam.fov += ((inside ? 72 : 36) - cam.fov) * e; cam.updateProjectionMatrix();
     cards.forEach(m => {
       const U = m.material.uniforms, u = U.dim;
-      u.value += ((focus ? (m !== focus ? 1 : 0) : (sheetOn && m.userData.row !== rows.length - 1 - act ? 1 : 0)) - u.value) * e;
+      u.value += ((focus ? (m !== focus ? 1 : 0) : (sheetOn && (rows.length - 1 - m.userData.row - act + rows.length) % 3 ? 1 : 0)) - u.value) * e;
       U.vid.value = U.map.value.isVideoTexture ? 1 : 0;
       density(m);
       const rv = U.reveal;
