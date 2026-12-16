@@ -306,6 +306,38 @@ async function init() {
   ui();
 }
 
+// nền chấm nhẹ: dither thưa như vùng tối trong video mặt, tan dần ở mép trên dưới
+(function () {
+  const bg = document.createElement('canvas');
+  bg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+  bg.setAttribute('aria-hidden', 'true');
+  sec.insertBefore(bg, sec.firstChild);
+  const B = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,
+             3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21];
+  const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const sm = t => t * t * (3 - 2 * t);
+  function noise(x, y) {
+    const i = Math.floor(x), j = Math.floor(y), u = sm(x - i), v = sm(y - j);
+    const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1);
+    return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v;
+  }
+  function draw() {
+    const d = Math.min(2, devicePixelRatio || 1), w = sec.clientWidth, h = sec.clientHeight, P = 3;
+    bg.width = w * d; bg.height = h * d;
+    const x = bg.getContext('2d');
+    x.scale(d, d); x.fillStyle = 'rgba(246,228,204,.2)';
+    for (let j = 0; j * P < h; j++) {
+      const y = j * P / h, fade = sm(Math.min(1, Math.min(y, 1 - y) / .2));
+      for (let i = 0; i * P < w; i++) {
+        const dens = (.035 + .15 * Math.pow(noise(i / 70, j / 70), 2)) * fade;
+        if ((B[(j & 7) * 8 + (i & 7)] + .5) / 64 < dens) x.fillRect(i * P, j * P, 1.5, 1.5);
+      }
+    }
+  }
+  let t;
+  new ResizeObserver(() => { clearTimeout(t); t = setTimeout(draw, 120); }).observe(sec);
+})();
+
 // chỉ dựng khi sắp cuộn tới
 const pre = new IntersectionObserver(es => {
   if (es[0].isIntersecting) { pre.disconnect(); init(); }
