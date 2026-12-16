@@ -9,7 +9,7 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 <script type="module" src="logo.js"></script>
 <style>
-:root{--red:#a01c08;--cream:#f6e4cc;--mono:Consolas,"SF Mono",Menlo,monospace;--cond:Bahnschrift,"Arial Narrow",Impact,sans-serif;--pad:clamp(20px,3.1vw,60px)}
+:root{--red:#ab2804;--cream:#f6e4cc;--mono:Consolas,"SF Mono",Menlo,monospace;--cond:Bahnschrift,"Arial Narrow",Impact,sans-serif;--pad:clamp(20px,3.1vw,60px)}
 *{box-sizing:border-box}
 html{background:var(--red);scroll-behavior:smooth}
 body{margin:0;background:var(--red);color:var(--cream);font-family:var(--mono);overflow-x:hidden}
@@ -34,7 +34,7 @@ nav .links a{opacity:.65;transition:opacity .2s}nav .links a:hover{opacity:1}
 #intro .foot{position:absolute;left:var(--pad);right:var(--pad);bottom:var(--pad);display:flex;justify-content:space-between;pointer-events:none}
 /* hero */
 #hero{position:relative;height:100vh;min-height:560px;overflow:hidden}
-#hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:left center;will-change:transform,opacity}
+#hero video{-webkit-mask-image:linear-gradient(transparent,#000 16%);mask-image:linear-gradient(transparent,#000 16%);position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:left center;will-change:transform,opacity}
 #hero .copy{position:absolute;left:50%;right:var(--pad);top:50%;transform:translateY(-52%)}
 #hero h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #hd{display:block;width:100%;height:0;touch-action:pan-y}
