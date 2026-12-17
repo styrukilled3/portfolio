@@ -52,12 +52,12 @@ nav .links a{opacity:.65;transition:opacity .2s}nav .links a:hover{opacity:1}
 #hero .info a{text-transform:none;border-bottom:1px solid currentColor}
 
 /* marquee */
-.marq{border-top:1px solid rgba(246,228,204,.55);border-bottom:1px solid rgba(246,228,204,.55);overflow:hidden;white-space:nowrap;padding:14px 0}
+.marq{background:var(--cream);color:var(--red);overflow:hidden;white-space:nowrap;padding:14px 0}
 .marq div{display:inline-block;will-change:transform}
 .marq span{display:inline-flex;align-items:center}
 .marq i{font-style:normal;flex:none;width:1.45em;text-align:center;margin:0 1.7em}
-.lg-ready .marq i{height:1.45em;color:transparent;overflow:hidden;background:var(--lg) 0 0/4800% 100% no-repeat;animation:lg 4.8s steps(48) infinite}
-@keyframes lg{to{background-position-x:102.1277%}}
+.lg-ready .marq i{height:1.45em;color:transparent;overflow:hidden;background:var(--red);-webkit-mask:var(--lg) 0 0/4800% 100% no-repeat;mask:var(--lg) 0 0/4800% 100% no-repeat;animation:lg 4.8s steps(48) infinite}
+@keyframes lg{to{-webkit-mask-position:102.1277% 0;mask-position:102.1277% 0}}
 @media(prefers-reduced-motion:reduce){.lg-ready .marq i{animation:none}}
 
 section{padding:calc(var(--pad)*2.4) var(--pad)}
