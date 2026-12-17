@@ -66,11 +66,11 @@ const post = new THREE.ShaderMaterial({
   uniforms: {
     uScene: { value: rt.texture }, uBack: { value: rtB.texture }, uText: { value: null },
     uBand: { value: new THREE.Vector4() }, uSkew: { value: 0 }, uTrail: { value: trailTex },
-    uRes: { value: new THREE.Vector2() }, uDpr: { value: r.getPixelRatio() }, uTime: { value: 0 }
+    uMain: { value: 1 }, uRes: { value: new THREE.Vector2() }, uDpr: { value: r.getPixelRatio() }, uTime: { value: 0 }
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
   fragmentShader: `
-    uniform sampler2D uScene, uTrail, uBack, uText; uniform vec4 uBand; uniform float uSkew; uniform vec2 uRes; uniform float uDpr, uTime;
+    uniform sampler2D uScene, uTrail, uBack, uText; uniform vec4 uBand; uniform float uSkew; uniform vec2 uRes; uniform float uDpr, uTime, uMain;
     varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float b2(vec2 a){ a = floor(a); return fract(a.x / 2. + a.y * a.y * .75); }
@@ -96,7 +96,7 @@ const post = new THREE.ShaderMaterial({
       float dens = a * clamp(.13 + lum * 1.15, 0., 1.);
       float th = mix(b8(cell) + .004, h(cell + 3.3), smoothstep(.02, .35, t));
       vec2 f = fract(gl_FragCoord.xy / cs) - .5;
-      float on = step(.002, dens) * step(th, dens) * step(max(abs(f.x), abs(f.y)), .42);
+      float on = step(.002, dens) * step(h(cell + 3.3), uMain) * step(th, dens) * step(max(abs(f.x), abs(f.y)), .42);
       // 2 logo phía sau: cùng công thức chấm với logo chính, chỉ nhoè nhẹ
       float ba = 0., bl = 0.;
       for (int i = 0; i < 12; i++) {
@@ -297,8 +297,11 @@ r.setAnimationLoop((now) => {
   }
   const idle = calm ? 0 : Math.sin(now / 900);
   pivot.scale.setScalar(Math.min(H * 0.7, W * 0.95) / unit);
-  pivot.position.set(0, idle * 8, 0);
+  // đứng yên giữa màn hình lúc bắt đầu cuộn, rồi tan chấm nhường cho logo bay (fly.js)
+  pivot.position.set(0, idle * 8 - scrollY, 0);
   pivot.rotation.set(rx, ry, idle * 0.02);
+  post.uniforms.uMain.value = 1 - ease(Math.max(0, Math.min(1, (scrollY / H - 0.03) / 0.19)));
+  window.__logoRot = { ry, rx };
 
   if (!calm) spin += 0.006 * dt;
   for (const b of backs) {
