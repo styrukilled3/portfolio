@@ -54,9 +54,9 @@ nav .links a{opacity:.65;transition:opacity .2s}nav .links a:hover{opacity:1}
 /* marquee */
 .marq{border-top:1px solid rgba(246,228,204,.55);border-bottom:1px solid rgba(246,228,204,.55);overflow:hidden;white-space:nowrap;padding:14px 0}
 .marq div{display:inline-block;will-change:transform}
-.marq span{margin-right:3vw}
-.marq i{font-style:normal}
-.lg-ready .marq i{display:inline-block;width:2.1em;height:2.1em;margin:-.5em -.15em;vertical-align:-.19em;color:transparent;overflow:hidden;background:var(--lg) 0 0/4800% 100% no-repeat;animation:lg 4.8s steps(48) infinite}
+.marq span{display:inline-flex;align-items:center}
+.marq i{font-style:normal;flex:none;width:1.45em;text-align:center;margin:0 1.7em}
+.lg-ready .marq i{height:1.45em;color:transparent;overflow:hidden;background:var(--lg) 0 0/4800% 100% no-repeat;animation:lg 4.8s steps(48) infinite}
 @keyframes lg{to{background-position-x:102.1277%}}
 @media(prefers-reduced-motion:reduce){.lg-ready .marq i{animation:none}}
 
@@ -198,7 +198,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
 (function(){
   var $=function(s){return document.querySelector(s)};
   // marquee
-  var mq=$('#mq'),t='Graphic design ✦ Motion ✦ Brand identity ✦ Web ✦ ';
+  var mq=$('#mq'),t='Graphic design✦Motion✦Brand identity✦Web✦';
   mq.innerHTML=Array(10).fill('<span>'+t.replace(/✦/g,'<i>✦</i>')+'</span>').join('');
   // tự chạy, cuộn trang thì chạy nhanh theo
   var still=matchMedia('(prefers-reduced-motion:reduce)').matches;
