@@ -130,12 +130,11 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
 <div id="bar"></div><div id="cur"></div>
 <nav class="m">
   <div>STYRU<b>Portfolio / 2026</b></div>
-  <div class="links"><a href="#work">Work</a><a href="#process">Process</a><a href="#about">About</a><a href="#contact">Contact</a></div>
+  <div class="links"><a href="#orbit">Work</a><a href="#process">Process</a><a href="#contact">Contact</a></div>
 </nav>
 
 <section id="intro" style="padding:0">
   <div id="logohit"></div>
-  <div class="foot m"><div>Kéo để xoay<b>Bấm để vỡ</b></div><div style="text-align:right">Scroll<b>↓</b></div></div>
 </section>
 
 <header id="hero">
@@ -161,35 +160,16 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
   <div class="opill m"><button id="orbitbtn"><span id="orbitlab">Chọn để xem</span></button></div>
 </section>
 
-<section id="work">
-  <div class="head m rv"><div>(02)<b>Selected work</b></div><div style="text-align:right">Đang cập nhật</div></div>
-  <a class="row rv" href="#"><div class="m">01</div><h3 class="big">Project One</h3><div class="m">Brand identity<b>Logo · System</b></div><div class="m">Soon</div></a>
-  <a class="row rv" href="#"><div class="m">02</div><h3 class="big">Project Two</h3><div class="m">Motion<b>After Effects</b></div><div class="m">Soon</div></a>
-  <a class="row rv" href="#"><div class="m">03</div><h3 class="big">Project Three</h3><div class="m">Poster series<b>Print</b></div><div class="m">Soon</div></a>
-  <a class="row rv" href="#"><div class="m">04</div><h3 class="big">Project Four</h3><div class="m">Web<b>Design · Code</b></div><div class="m">Soon</div></a>
-</section>
-
 <section id="process">
-  <div class="head m rv"><div>(03)<b>Cách tôi làm</b></div><div style="text-align:right">Bốn bước<b>từ brief tới file</b></div></div>
+  <div class="head m rv"><div>(02)<b>Cách tôi làm</b></div><div style="text-align:right">Bốn bước<b>từ brief tới file</b></div></div>
   <div class="step rv"><div class="m">01</div><h3 class="big">Brief</h3><p>Bạn cần gì, dùng ở đâu, khi nào cần. Có ref thì gửi tôi luôn.</p></div>
   <div class="step rv"><div class="m">02</div><h3 class="big">Concept</h3><p>Tôi làm hai, ba hướng. Bạn chọn một.</p></div>
   <div class="step rv"><div class="m">03</div><h3 class="big">Design</h3><p>Tôi làm tiếp hướng đó, gửi bạn xem giữa chừng và sửa theo góp ý.</p></div>
   <div class="step rv"><div class="m">04</div><h3 class="big">Delivery</h3><p>Chốt xong tôi gửi file, đúng kích thước bạn cần dùng.</p></div>
 </section>
 
-<section id="about">
-  <div class="head m rv"><div>(04)<b>Về tôi</b></div></div>
-  <p class="t" id="at">Tôi là Styru. Phần lớn thời gian tôi làm poster, hình cho mạng xã hội và video motion. Logo với web tôi cũng làm, trang này là tôi làm.</p>
-  <div class="stats m rv">
-    <div><span class="n">01</span>Graphic<b>Poster, social, key visual</b></div>
-    <div><span class="n">02</span>Motion<b>Video, chữ động</b></div>
-    <div><span class="n">03</span>Brand<b>Logo, nhận diện</b></div>
-    <div><span class="n">04</span>Web<b>Landing page, portfolio</b></div>
-  </div>
-</section>
-
 <section id="contact">
-  <div class="head m rv"><div>(05)<b>Contact</b></div><div style="text-align:right">Liên hệ<b>qua mail</b></div></div>
+  <div class="head m rv"><div>(03)<b>Contact</b></div><div style="text-align:right">Liên hệ<b>qua mail</b></div></div>
   <a class="mail rv" href="mailto:styrukilled3@gmail.com" aria-label="Say hello — email"><canvas id="ct" aria-hidden="true"></canvas></a>
   <footer class="m"><div>STYRU<b>© 2026</b></div><div style="text-align:right">Back to top<b><a href="#intro">↑</a></b></div></footer>
 </section>
@@ -204,7 +184,7 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
   var still=matchMedia('(prefers-reduced-motion:reduce)').matches;
   (function run(now){var w=mq.scrollWidth/10;if(w)mq.style.transform='translateX('+(-(scrollY*.35+(still?0:now*.045))%w)+'px)';requestAnimationFrame(run)})(0);
   // about words
-  var rvs=['#at'].map(function(sel){var el=$(sel);el.innerHTML=el.textContent.split(' ').map(function(w){return '<span class="w">'+w+'</span>'}).join(' ');return {el:el,words:[].slice.call(el.querySelectorAll('.w'))}});
+  var rvs=[].map(function(sel){var el=$(sel);el.innerHTML=el.textContent.split(' ').map(function(w){return '<span class="w">'+w+'</span>'}).join(' ');return {el:el,words:[].slice.call(el.querySelectorAll('.w'))}});
   // reveal
   var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}})},{threshold:.15});
   [].forEach.call(document.querySelectorAll('.rv'),function(n,i){n.style.transitionDelay=(i%4)*60+'ms';io.observe(n)});
