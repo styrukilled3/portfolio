@@ -54,11 +54,48 @@ const dotMat = new THREE.ShaderMaterial({
     }`,
 });
 
+// logo nhỏ cho dòng chữ chạy: render sẵn một vòng xoay 48 khung thành sprite
+function makeSprite(model, size) {
+  const N = 48, S = 96;
+  const r = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+  r.setSize(S, S, false);
+  const sc = new THREE.Scene(), p = new THREE.Group(), o = model.clone();
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    vertexShader: dotMat.vertexShader,
+    fragmentShader: `varying vec3 vN; void main(){
+      vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+      float d = max(dot(n, normalize(vec3(-.5, .6, .65))), 0.);
+      vec3 c = mix(vec3(.85, .6, .48), vec3(.965, .894, .8), clamp(.35 + d, 0., 1.));
+      gl_FragColor = vec4(c, 1.);
+    }`,
+  });
+  o.traverse(x => { if (x.isMesh) x.material = mat; });
+  p.add(o); sc.add(p);
+  const h = size * .53, c = new THREE.OrthographicCamera(-h, h, h, -h, -size * 4, size * 4);
+  const sheet = document.createElement('canvas');
+  sheet.width = N * S; sheet.height = S;
+  const x = sheet.getContext('2d');
+  for (let i = 0; i < N; i++) {
+    p.rotation.y = i / N * Math.PI * 2;
+    r.render(sc, c);
+    x.drawImage(r.domElement, i * S, 0);
+  }
+  r.dispose(); r.forceContextLoss(); mat.dispose();
+  sheet.toBlob(b => {
+    if (!b) return;
+    const root = document.documentElement;
+    root.style.setProperty('--lg', `url(${URL.createObjectURL(b)})`);
+    root.classList.add('lg-ready');
+  });
+}
+
 let unit = 2, ready = false;
 new GLTFLoader().load('styru-logo.glb', g => {
   const m = g.scene, box = new THREE.Box3().setFromObject(m);
   unit = box.getSize(new THREE.Vector3()).y;
   m.position.sub(box.getCenter(new THREE.Vector3()));
+  makeSprite(m, unit);
   const d = m.clone();
   m.traverse(o => { if (o.isMesh) { o.material = dotMat; o.renderOrder = 1; } });
   d.traverse(o => { if (o.isMesh) o.material = depthMat; });
