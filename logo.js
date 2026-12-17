@@ -248,7 +248,7 @@ addEventListener('pointermove', (e) => {
 }, { passive: true });
 
 function paintTrail(dt) {
-  const fade = dt / (60 * 4.5); // khoảng 4,5 giây để lành hẳn
+  const fade = dt / (60 * 1.8); // khoảng 1,8 giây để lành hẳn
   for (let i = 0; i < heat.length; i++) if (heat[i] > 0) heat[i] = Math.max(0, heat[i] - fade);
   if (mouse && prev && !calm) {
     const x1 = mouse.x * TW, y1 = mouse.y * TH, x0 = prev.x * TW, y0 = prev.y * TH;
