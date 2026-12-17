@@ -66,6 +66,18 @@ new GLTFLoader().load('styru-logo.glb', g => {
   ready = true;
 });
 
+// slide 2 (desktop) có 2 chỗ đậu bám theo nội dung thật: bên phải chữ Styru, rồi trước bảng contact
+function besideName() {
+  const c = document.getElementById('hd'), r = c.getBoundingClientRect();
+  const right = r.left + (+c.dataset.ink || r.width * .65);
+  const room = r.right - right, size = Math.min(H * .28, room * 1.05);
+  return [(right + room * .52) / W, (r.top + r.height * .53) / H, size / H];
+}
+function beforeInfo() {
+  const r = document.querySelector('#hero .info').getBoundingClientRect(), size = H * .17;
+  return [(r.left - size * .36 - 12) / W, (r.top + r.height / 2) / H, size / H];
+}
+
 let W = 0, H = 0, keys = [];
 function measure() {
   W = document.documentElement.clientWidth; H = innerHeight;
@@ -79,6 +91,12 @@ function measure() {
     if (!el) continue;
     const top = el.getBoundingClientRect().top + scrollY;
     const at = Math.min(max, Math.max(0, top + (Math.min(el.offsetHeight, H) - H) / 2));
+    if (id === 'hero' && set === SPOTS.desk) {
+      const r = el.querySelector('.info').getBoundingClientRect();
+      keys.push({ at, fn: besideName });
+      keys.push({ at: at + Math.max(H * .2, r.top + scrollY + r.height / 2 - top - H * .62), fn: beforeInfo });
+      continue;
+    }
     keys.push({ at, v: set[id] });
   }
   keys.sort((a, b) => a.at - b.at);
@@ -94,12 +112,9 @@ function target(y) {
   while (i < keys.length - 2 && y > keys[i + 1].at) i++;
   const a = keys[i], b = keys[i + 1];
   const k = ease(clamp01(((y - a.at) / Math.max(1, b.at - a.at) - .2) / .7));
-  const bow = Math.sin(k * Math.PI) * (i % 2 ? -.09 : .09);   // lượn cong, không đi thẳng
-  return [
-    a.v[0] + (b.v[0] - a.v[0]) * k + bow,
-    a.v[1] + (b.v[1] - a.v[1]) * k,
-    a.v[2] + (b.v[2] - a.v[2]) * k,
-  ];
+  const bow = a.fn && b.fn ? 0 : Math.sin(k * Math.PI) * (i % 2 ? -.09 : .09);   // lượn cong, không đi thẳng
+  const p = a.fn ? a.fn() : a.v, q = b.fn ? b.fn() : b.v;
+  return [p[0] + (q[0] - p[0]) * k + bow, p[1] + (q[1] - p[1]) * k, p[2] + (q[2] - p[2]) * k];
 }
 
 let cur = null, ry = 0, rx = 0, vel = 0, lastY = scrollY, last = performance.now(), drawn = false;

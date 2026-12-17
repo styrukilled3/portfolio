@@ -242,7 +242,7 @@ function dotField(cv,SEG,maxFs,watch){
     dpr=Math.min(2,devicePixelRatio||1);
     W=cv.parentNode.clientWidth;
     var m=document.createElement('canvas').getContext('2d'),fs=100;
-    fs=Math.min(maxFs,fs*W/segW(m,fs)*.96);FS=fs;
+    fs=Math.min(maxFs,fs*W/segW(m,fs)*.96);FS=fs;cv.dataset.ink=segW(m,fs);
     H=Math.ceil(fs*1.45);
     cv.style.height=H+'px';cv.width=W*dpr;cv.height=H*dpr;
     P=Math.max(2.4,fs/115);gw=Math.ceil(W/P);gh=Math.ceil(H/P);
