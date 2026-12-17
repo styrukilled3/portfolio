@@ -44,12 +44,21 @@ nav .links a{opacity:.65;transition:opacity .2s}nav .links a:hover{opacity:1}
 #hero .foot{position:absolute;left:50%;right:var(--pad);bottom:var(--pad);border-top:1px solid rgba(246,228,204,.55);padding-top:14px;display:flex;justify-content:space-between}
 #hero .tl{position:absolute;left:50%;right:var(--pad);top:calc(var(--pad)*1.9);display:flex;justify-content:space-between}
 
-#hero .info{position:absolute;left:50%;right:var(--pad);bottom:var(--pad);margin:0}
-#hero .info div{display:grid;grid-template-columns:6.5em 1fr;gap:1em;padding:.85em 0;border-top:1px solid rgba(246,228,204,.55)}
-#hero .info div:last-child{border-bottom:1px solid rgba(246,228,204,.55)}
+#hero .info{position:absolute;left:50%;right:var(--pad);bottom:calc(var(--pad)*2)}
+#hero .info p{margin:0 0 2.2em;max-width:46ch;font-size:clamp(13px,1.05vw,19px);line-height:1.7;text-transform:none;letter-spacing:0;transition:opacity .3s}
+#hero .info:has(details[open]) p{opacity:0}
+#hero .info summary{display:inline-flex;gap:2.5em;align-items:center;list-style:none;cursor:pointer;padding:13px 22px;border:1px solid rgba(246,228,204,.55);border-radius:99px;text-transform:uppercase;transition:background .25s,color .25s}
+#hero .info summary::-webkit-details-marker{display:none}
+#hero .info summary::after{content:'+'}
+#hero .info details[open] summary::after{content:'×'}
+#hero .info summary:hover,#hero .info details[open] summary{background:var(--cream);color:var(--red)}
+#hero .info dl{position:absolute;left:0;right:0;bottom:calc(100% + 14px);margin:0;background:var(--red);animation:dl .35s ease both}
+@keyframes dl{from{opacity:0;translate:0 10px}}
+#hero .info dl div{display:grid;grid-template-columns:6.5em 1fr;gap:1em;padding:.75em 0;border-top:1px solid rgba(246,228,204,.55)}
+#hero .info dl div:last-child{border-bottom:1px solid rgba(246,228,204,.55)}
 #hero .info dt{opacity:.6}
 #hero .info dd{margin:0;overflow-wrap:anywhere}
-#hero .info a{text-transform:none;border-bottom:1px solid currentColor}
+#hero .info dd a{text-transform:none;border-bottom:1px solid currentColor}
 
 /* marquee */
 .marq{background:var(--cream);color:var(--red);overflow:hidden;white-space:nowrap;padding:14px 0}
@@ -141,13 +150,16 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
   <video poster="slide-16x9-v4-poster.png" autoplay muted loop playsinline><source src="slide-16x9-v4.webm" type="video/webm"><source src="slide-16x9-v4.mp4" type="video/mp4"></video>
   <div class="tl m"><div>(01)<b>Graphic · Motion · Brand</b></div><div>(02)<b>Based in Vietnam</b></div></div>
   <div class="copy"><h1>STYRU</h1><canvas id="hd" aria-hidden="true"></canvas></div>
-  <dl class="info m">
+  <div class="info m">
+    <p>Tôi là Styru, làm thiết kế với motion ở Việt Nam. Logo, poster, video, cả cái web bạn đang xem. Tôi mê hình có hạt, hơi thô một chút, nhìn gần là một kiểu, lùi ra lại thành kiểu khác.</p>
+    <details><summary>Contact</summary><dl>
     <div><dt>Tên</dt><dd>Đang cập nhật</dd></div>
     <div><dt>IG</dt><dd>Đang cập nhật</dd></div>
     <div><dt>Mail</dt><dd><a href="mailto:styrukilled3@gmail.com">styrukilled3@gmail.com</a></dd></div>
     <div><dt>Làm</dt><dd>Graphic · Motion · Brand</dd></div>
     <div><dt>Ở</dt><dd>Việt Nam</dd></div>
-  </dl>
+  </dl></details>
+  </div>
 </header>
 
 <div class="marq m"><div id="mq"></div></div>
@@ -185,12 +197,17 @@ footer{display:flex;justify-content:space-between;margin-top:6vw;border-top:1px 
   (function run(now){var w=mq.scrollWidth/10;if(w)mq.style.transform='translateX('+(-(scrollY*.35+(still?0:now*.045))%w)+'px)';requestAnimationFrame(run)})(0);
   // about words
   var rvs=[].map(function(sel){var el=$(sel);el.innerHTML=el.textContent.split(' ').map(function(w){return '<span class="w">'+w+'</span>'}).join(' ');return {el:el,words:[].slice.call(el.querySelectorAll('.w'))}});
+  // bấm ra ngoài hoặc Esc thì đóng Contact
+  (function(){var d=$('#hero details');
+    addEventListener('click',function(e){if(!d.contains(e.target))d.open=false});
+    addEventListener('keydown',function(e){if(e.key==='Escape')d.open=false});
+  })();
   // reveal
   var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}})},{threshold:.15});
   [].forEach.call(document.querySelectorAll('.rv'),function(n,i){n.style.transitionDelay=(i%4)*60+'ms';io.observe(n)});
   // cursor ring (chỉ thiết bị có chuột)
   var cur=$('#cur'),cxp=-100,cyp=-100,tx=-100,ty=-100;
-  addEventListener('pointermove',function(e){tx=e.clientX;ty=e.clientY;var t=e.target.closest&&e.target.closest('a,button,.row,#hd,#ct,#logohit,#orbitcv');cur.classList.toggle('big',!!t)},{passive:true});
+  addEventListener('pointermove',function(e){tx=e.clientX;ty=e.clientY;var t=e.target.closest&&e.target.closest('a,button,summary,.row,#hd,#ct,#logohit,#orbitcv');cur.classList.toggle('big',!!t)},{passive:true});
   (function f(){cxp+=(tx-cxp)*.18;cyp+=(ty-cyp)*.18;cur.style.transform='translate('+cxp+'px,'+cyp+'px)';requestAnimationFrame(f)})();
   // count-up số liệu
   var cio=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;var n=e.target,to=+n.dataset.c,pad=+n.dataset.p||1,suf=n.dataset.s||'',t0=performance.now();cio.unobserve(n);
