@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const SPOTS = {
   desk: {
     intro: [.5, .5, .7], hero: [.735, .625, .2], orbit: [.068, .86, .19], work: [.77, .15, .15],
-    process: [.6, .5, .26], about: [.91, .17, .16], contact: [.5, .19, .25],
+    process: [.875, .52, .22], about: [.91, .17, .16], contact: [.5, .19, .25],
   },
   mob: {
     intro: [.5, .5, .42], hero: [.84, .15, .12], orbit: [.13, .935, .085], work: [.87, .14, .1],
