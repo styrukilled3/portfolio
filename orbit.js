@@ -168,7 +168,7 @@ async function init() {
   const pad2 = n => String(n).padStart(2, '0');
   function ui() {
     num.textContent = pad2(focus ? focus.userData.src + 1 : 0) + ' / ' + pad2(texs.length);
-    lab.textContent = focus || inside ? '[×] Đóng' : '[+] Vào trong';
+    lab.textContent = focus || inside ? '[×] Đóng' : 'Chọn để xem'; lab.parentNode.disabled = !(focus || inside);
   }
   // bản nét: chỉ tải khi đang xem, đóng thì bỏ
   let hd = null;
